@@ -1,0 +1,4215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Jogo dos Artistas — Letras</title>
+  <style>
+    :root {
+      --bg: #111116;
+      --surface: #1b1b23;
+      --surface-alt: #252530;
+      --text: #f4f4f8;
+      --muted: #9898b0;
+      --accent: #c792ea;
+      --accent-hover: #b77ce0;
+      --success: #7fdbca;
+      --gold: #ffd166;
+      --silver: #d8dee9;
+      --danger: #ff6b8b;
+      --border: #313142;
+      --highlight-bg: rgba(199, 146, 234, 0.26);
+      --highlight-border: #c792ea;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: clip;
+      padding-bottom: calc(16px + var(--safe-bottom));
+    }
+
+    .view-hidden {
+      display: none !important;
+    }
+
+    .first-visit-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background-color: rgba(8, 8, 12, 0.82);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .first-visit-modal {
+      width: 100%;
+      max-width: 480px;
+      background-color: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .first-visit-modal h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+
+    .first-visit-modal p {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .first-visit-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 4px;
+    }
+
+    .sticky-top-shell {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: rgba(27, 27, 35, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .sticky-header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 14px 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .track-header-left {
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+
+    .album-cover-box {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--surface-alt);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .album-cover-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .track-titles {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .song-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .song-title {
+      font-size: clamp(1rem, 3.8vw, 1.15rem);
+      font-weight: 700;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.01em;
+    }
+
+    .track-sub-meta {
+      font-size: 0.77rem;
+      color: var(--muted);
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      align-items: center;
+    }
+
+    .track-sub-meta span strong {
+      color: var(--text);
+    }
+
+    .completion-star {
+      display: none;
+      font-size: 1.12rem;
+      line-height: 1;
+      flex-shrink: 0;
+      padding: 1px 5px;
+      border-radius: 6px;
+    }
+
+    .completion-star.gold {
+      display: inline-block;
+      color: var(--gold);
+      border: 1px solid transparent;
+      text-shadow: 0 0 10px rgba(255, 209, 102, 0.45);
+    }
+
+    .completion-star.silver {
+      display: inline-block;
+      color: var(--silver);
+      border: 1.5px solid var(--silver);
+      box-shadow: 0 0 8px rgba(216, 222, 233, 0.4);
+      text-shadow: 0 0 10px rgba(216, 222, 233, 0.5);
+    }
+
+    .song-album {
+      font-size: 0.79rem;
+      color: var(--accent);
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1 1 280px;
+      max-width: 460px;
+      min-width: 0;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .action-row button {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 8px 10px;
+      font-size: clamp(0.75rem, 3vw, 0.82rem);
+    }
+
+    .stats-solo-row {
+      display: flex;
+      width: 100%;
+    }
+
+    .stats-solo-row button {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: clamp(0.76rem, 3.1vw, 0.83rem);
+    }
+
+    button, select, input {
+      font-family: inherit;
+    }
+
+    button {
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #2f2f3d;
+      border-color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background-color: var(--accent);
+      color: #121216;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    button.danger {
+      background-color: rgba(255, 107, 139, 0.14);
+      color: var(--danger);
+      border-color: rgba(255, 107, 139, 0.45);
+    }
+
+    button.danger:hover:not(:disabled) {
+      background-color: rgba(255, 107, 139, 0.24);
+      border-color: var(--danger);
+    }
+
+    .guess-strip {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .next-occurrence-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .next-occurrence-bar button {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+    }
+
+    .guess-form {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .guess-form input {
+      flex: 1 1 auto;
+      min-width: 0;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: clamp(0.9rem, 3.6vw, 0.96rem);
+    }
+
+    .guess-form input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .sticky-feedback-bar {
+      max-width: 960px;
+      width: 100%;
+      margin: 2px auto 0;
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      background-color: var(--surface-alt);
+      border-left: 3.5px solid var(--accent);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      min-width: 0;
+    }
+
+    #messageText {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .sticky-feedback-bar.error {
+      border-left-color: var(--danger);
+    }
+
+    .sticky-feedback-bar.success {
+      border-left-color: var(--success);
+    }
+
+    .cycle-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    main {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .attempts-ledger-panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 124px;
+      overflow-y: auto;
+    }
+
+    .attempts-ledger-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .attempts-ledger-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .attempt-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .attempt-chip:hover {
+      border-color: var(--accent);
+      background-color: #2f2f3d;
+    }
+
+    .attempt-chip.found {
+      border-color: rgba(127, 219, 202, 0.55);
+      color: var(--success);
+    }
+
+    .attempt-chip.not-found {
+      border-color: rgba(255, 107, 139, 0.45);
+      color: var(--danger);
+    }
+
+    .attempt-chip-count {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background-color: rgba(0, 0, 0, 0.35);
+      color: var(--text);
+    }
+
+    .picker-panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .picker-selectors-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px 12px;
+      align-items: end;
+      min-width: 0;
+    }
+
+    .artist-search-row {
+      display: flex;
+      gap: 6px;
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .artist-search-row input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .random-sub-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .random-sub-actions button {
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: clamp(0.78rem, 3.2vw, 0.85rem);
+    }
+
+    .notice-box {
+      background-color: rgba(255, 209, 102, 0.06);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .border-demo-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .border-demo-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background-color: var(--surface-alt);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .border-demo-box.without-special {
+      border: 1.5px solid var(--border);
+      color: var(--gold);
+    }
+
+    .border-demo-box.with-special {
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 10px rgba(255, 209, 102, 0.35);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 0.77rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field select {
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: clamp(0.86rem, 3.4vw, 0.92rem);
+      width: 100%;
+      min-width: 0;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .autocomplete-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background-color: var(--surface-alt);
+      border: 1px solid var(--accent);
+      border-radius: 9px;
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 60;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+    }
+
+    .autocomplete-dropdown.open {
+      display: block;
+    }
+
+    .autocomplete-item {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .autocomplete-item:last-child {
+      border-bottom: none;
+    }
+
+    .autocomplete-item:hover,
+    .autocomplete-item:active {
+      background-color: #323244;
+    }
+
+    .autocomplete-item-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status-panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: clamp(0.78rem, 3.1vw, 0.84rem);
+    }
+
+    .stats-row span strong {
+      color: var(--accent);
+    }
+
+    .track-summary-tab {
+      background-color: var(--surface);
+      border: 1px solid var(--success);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .track-summary-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .track-summary-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .track-summary-title {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--success);
+    }
+
+    .track-summary-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px 10px;
+    }
+
+    .summary-metric-box {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+
+    .summary-metric-box small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.74rem;
+      margin-bottom: 3px;
+    }
+
+    .summary-metric-box strong {
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .track-summary-note {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .stats-page {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 14px 36px;
+    }
+
+    .stats-page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stats-page-header h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 4.5vw, 1.35rem);
+    }
+
+    .stats-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stats-page-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .stats-artist-selector {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .stats-artist-selector label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .stats-artist-selector select {
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      max-width: 360px;
+      width: 100%;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 14px;
+      min-width: 0;
+    }
+
+    .stat-card small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+
+    .stat-card strong {
+      font-size: 1.05rem;
+      color: var(--success);
+      overflow-wrap: anywhere;
+    }
+
+    .fav-albums-section-title {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .fav-albums-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .fav-album-tile {
+      position: relative;
+      background-color: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    .fav-album-tile.locked {
+      opacity: 0.65;
+    }
+
+    .fav-album-tile.completed {
+      opacity: 1;
+      border: 1.5px solid var(--border);
+    }
+
+    .fav-album-tile.completed.special-border {
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 12px rgba(255, 209, 102, 0.32);
+    }
+
+    .fav-album-tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      z-index: 5;
+    }
+
+    .fav-album-thumb {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      background-color: var(--surface-alt);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.66rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .fav-album-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .fav-album-name {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fav-album-progress {
+      font-size: 0.7rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .fav-album-tile.locked .fav-album-progress {
+      color: var(--muted);
+    }
+
+    .fav-album-share-btn {
+      margin-top: 2px;
+      padding: 4px 6px;
+      font-size: 0.68rem;
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    .fav-album-tooltip {
+      display: none;
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 6px);
+      transform: translateX(-50%);
+      background-color: #0d0d12;
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.72rem;
+      line-height: 1.3;
+      white-space: nowrap;
+      z-index: 40;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+    }
+
+    .fav-album-tile:hover .fav-album-tooltip {
+      display: block;
+    }
+
+    .share-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 130;
+      background-color: rgba(8, 8, 12, 0.85);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .share-modal-card {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
+    }
+
+    .share-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .share-modal-header h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .share-preview-img {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      max-height: 440px;
+      object-fit: contain;
+      border-radius: 12px;
+      background-color: #0d0d12;
+      border: 1px solid var(--border);
+    }
+
+    .share-modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .share-modal-actions button {
+      flex: 1 1 120px;
+    }
+
+    .completed-list {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .completed-list li .star-silver-inline {
+      color: var(--silver);
+    }
+
+    .completed-list li .star-gold-inline {
+      color: var(--gold);
+    }
+
+    .lyrics-sheet {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .lyric-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      align-items: baseline;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(154, 154, 176, 0.14);
+      scroll-margin-top: 250px;
+    }
+
+    .lyric-line:last-child {
+      border-bottom: none;
+    }
+
+    .word-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      align-items: center;
+      padding: 2px 3px;
+      border-radius: 5px;
+    }
+
+    .word-group.just-matched {
+      background-color: var(--highlight-bg);
+      outline: 1.5px solid var(--highlight-border);
+    }
+
+    .word-group.active-jump-target {
+      background-color: rgba(127, 219, 202, 0.28);
+      outline: 2px solid var(--success);
+    }
+
+    .word-len-badge {
+      font-size: 0.66rem;
+      color: var(--muted);
+      margin-left: 2px;
+      user-select: none;
+    }
+
+    .char-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 15px;
+      height: 22px;
+      border-bottom: 1.5px solid var(--muted);
+      font-family: "Courier New", monospace;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .char-box.revealed {
+      border-bottom-color: var(--success);
+      color: var(--text);
+    }
+
+    .char-box.punct {
+      border-bottom: none;
+      min-width: auto;
+      padding: 0 1px;
+      height: 22px;
+      color: var(--muted);
+    }
+
+    .bottom-track-actions {
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    @media (max-width: 520px) {
+      .sticky-header-inner {
+        padding: 10px 12px 6px;
+      }
+
+      .guess-strip {
+        padding: 0 12px 10px;
+      }
+
+      main {
+        padding: 12px;
+      }
+
+      .picker-panel,
+      .lyrics-sheet,
+      .stats-page-card,
+      .track-summary-tab,
+      .attempts-ledger-panel {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="first-visit-backdrop view-hidden" id="firstVisitModal" role="dialog" aria-modal="true" aria-labelledby="firstVisitTitle">
+    <div class="first-visit-modal">
+      <h2 id="firstVisitTitle">Aviso sobre honestidade no jogo</h2>
+      <p>
+        Não existe como impedir que alguém consulte letras em outra aba ou em outro dispositivo, então o que mantém a graça do jogo é a honestidade de cada pessoa.
+      </p>
+      <p>
+        Se você estiver jogando, tente ir na raça e na honestidade — e se empacar em alguma palavra, use as dicas do jogo em vez de ir pesquisar fora.
+      </p>
+      <div class="first-visit-actions">
+        <button type="button" id="btnDismissFirstVisit" class="primary">Entendi, vamos jogar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="share-modal-backdrop view-hidden" id="shareCardModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="share-modal-card">
+      <div class="share-modal-header">
+        <h2 id="shareModalTitle">Compartilhar card</h2>
+        <button type="button" id="btnCloseShareModal">Fechar</button>
+      </div>
+      <img id="sharePreviewImage" class="share-preview-img" alt="Prévia do card para compartilhamento" />
+      <div class="share-modal-actions">
+        <button type="button" id="btnShareNative" class="primary">Compartilhar (WhatsApp / Stories)</button>
+        <button type="button" id="btnDownloadShareCard">Baixar imagem</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameView">
+    <div class="sticky-top-shell">
+      <div class="sticky-header-inner">
+        <div class="track-header-left">
+          <div class="album-cover-box" id="albumCoverBox" title="Capa do álbum">Álbum</div>
+          <div class="track-titles">
+            <div class="song-title-row">
+              <h1 class="song-title" id="songTitle">Escolha um artista ou música</h1>
+              <span class="completion-star" id="trackCompletionStar" title="Música completa">★</span>
+            </div>
+            <div class="track-sub-meta" id="trackAttemptHintMeta">
+              <span>Tentativas: <strong id="trackAttemptsCount">0</strong></span>
+              <span>Dicas: <strong id="trackHintsCount">0</strong></span>
+            </div>
+            <p class="song-album" id="songAlbum">Nenhuma faixa selecionada</p>
+          </div>
+        </div>
+
+        <div class="header-actions-stack">
+          <div class="action-row">
+            <button type="button" id="btnOpenYouTube" disabled>Ouvir no YouTube</button>
+            <button type="button" id="btnOpenSpotify" disabled>Ouvir no Spotify</button>
+          </div>
+          <div class="action-row">
+            <button type="button" id="btnRevealWord" disabled>Revelar Palavra</button>
+            <button type="button" id="btnRevealAll" disabled>Revelar Tudo</button>
+          </div>
+          <div class="stats-solo-row">
+            <button type="button" id="btnOpenStatsPage">Estatísticas</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="guess-strip">
+        <div class="next-occurrence-bar">
+          <span class="cycle-hint" id="jumpCycleHint"></span>
+          <button type="button" id="btnNextOccurrence" disabled>Próxima ocorrência</button>
+        </div>
+
+        <form class="guess-form" id="guessForm">
+          <input
+            type="text"
+            id="guessInput"
+            placeholder="Selecione uma música para começar a adivinhar..."
+            autocomplete="off"
+            disabled
+          />
+          <button type="submit" id="btnSubmitGuess" class="primary" disabled>Tentar</button>
+        </form>
+
+        <div class="sticky-feedback-bar" id="messageBox">
+          <span id="messageText">Busque um artista e escolha uma música ou clique em Aleatório.</span>
+        </div>
+      </div>
+    </div>
+
+    <main>
+      <section class="attempts-ledger-panel view-hidden" id="attemptsLedgerPanel" aria-label="Palavras já tentadas nesta música">
+        <div class="attempts-ledger-header">
+          <span>Palavras já tentadas (clique para ir à 1ª ocorrência)</span>
+          <span id="attemptsLedgerCount">0 palavras</span>
+        </div>
+        <div class="attempts-ledger-chips" id="attemptsLedgerChips"></div>
+      </section>
+
+      <section class="picker-panel" aria-label="Seleção de artista, álbum e faixa">
+        <div class="picker-selectors-grid">
+          <div class="field">
+            <label for="artistInput">Artista</label>
+            <div class="artist-search-row">
+              <input
+                type="text"
+                id="artistInput"
+                placeholder="Digite o nome do artista..."
+                autocomplete="off"
+              />
+              <button type="button" id="btnSearchArtist">Buscar</button>
+              <div class="autocomplete-dropdown" id="artistAutocompleteDropdown" role="listbox"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="albumSelect">Álbum</label>
+            <select id="albumSelect" disabled></select>
+          </div>
+
+          <div class="field">
+            <label for="trackSelect">Música</label>
+            <select id="trackSelect" disabled></select>
+          </div>
+
+          <div class="field">
+            <button type="button" id="btnLoadSelected" disabled>Carregar Escolhida</button>
+          </div>
+        </div>
+
+        <div class="random-sub-actions">
+          <button type="button" id="btnRandomArtist" class="primary" disabled>Aleatório</button>
+          <button type="button" id="btnRandomAlbum" class="primary" disabled>Aleatório do álbum</button>
+        </div>
+
+        <div class="notice-box" role="note">
+          <span>Completar uma música sem usar nenhum Revelar Palavra ganha uma borda especial na estrela dela e no álbum dela, quando completo!</span>
+          <div class="border-demo-row" aria-label="Exemplo de borda com e sem borda especial">
+            <span class="border-demo-box without-special" title="Sem borda especial">★</span>
+            <span class="border-demo-box with-special" title="Com borda especial"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="track-summary-tab view-hidden" id="trackSummaryTab" role="region" aria-label="Resumo da música concluída">
+        <div class="track-summary-header">
+          <h2 class="track-summary-title" id="summaryTrackTitle">Resumo da música</h2>
+          <div class="track-summary-actions">
+            <button type="button" id="btnShareCompletedTrack" class="primary">Compartilhar música</button>
+            <button type="button" id="btnCloseSummaryTab">Fechar resumo</button>
+          </div>
+        </div>
+        <div class="track-summary-metrics">
+          <div class="summary-metric-box">
+            <small>Tentativas na música</small>
+            <strong id="summaryAttemptsValue">0</strong>
+          </div>
+          <div class="summary-metric-box">
+            <small>Dicas usadas</small>
+            <strong id="summaryHintsValue">0</strong>
+          </div>
+          <div class="summary-metric-box">
+            <small>Destaque de conclusão</small>
+            <strong id="summaryBadgeValue">Concluída</strong>
+          </div>
+        </div>
+        <p class="track-summary-note" id="summaryNoteText"></p>
+      </section>
+
+      <div class="status-panel view-hidden" id="statusPanel">
+        <div class="stats-row">
+          <span>Progresso da faixa: <strong id="statProgress">0%</strong></span>
+          <span>Concluídas do artista: <strong id="statArtistCompleted">0</strong></span>
+          <span>Palavras: <strong id="statWords">0/0</strong></span>
+          <span>Fila Artista: <strong id="statQueueArtist">0</strong></span>
+          <span>Fila Álbum: <strong id="statQueueAlbum">0</strong></span>
+        </div>
+      </div>
+
+      <div class="lyrics-sheet view-hidden" id="lyricsBoard"></div>
+
+      <div class="bottom-track-actions view-hidden" id="bottomTrackActions">
+        <button type="button" id="btnResetCurrentTrack" class="danger">Reiniciar esta música</button>
+      </div>
+    </main>
+  </div>
+
+  <div id="statsPageView" class="stats-page view-hidden" aria-label="Página de estatísticas">
+    <div class="stats-page-header">
+      <h1>Estatísticas</h1>
+      <div class="stats-header-actions">
+        <button type="button" id="btnShareArtistCard" class="primary">Compartilhar artista</button>
+        <button type="button" id="btnResetStats" class="danger">Reiniciar estatísticas</button>
+        <button type="button" id="btnBackToGame">Voltar</button>
+      </div>
+    </div>
+
+    <div class="stats-page-card">
+      <div class="stats-artist-selector">
+        <label for="statsArtistSelect">Selecionar artista para ver porcentagem e álbuns:</label>
+        <select id="statsArtistSelect"></select>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <small>Artista selecionado</small>
+          <strong id="statSelectedArtist">—</strong>
+        </div>
+        <div class="stat-card">
+          <small>% do artista concluído</small>
+          <strong id="statSelectedArtistPct">0%</strong>
+        </div>
+        <div class="stat-card">
+          <small>Músicas completadas no total</small>
+          <strong id="personalSongsCompleted">0</strong>
+        </div>
+        <div class="stat-card">
+          <small>Palavras acertadas / Revelar Palavra</small>
+          <strong id="statWordsAndHints">0 / 0</strong>
+        </div>
+      </div>
+
+      <p class="fav-albums-section-title" id="favAlbumsTitle">Álbuns oficiais:</p>
+      <div class="fav-albums-grid" id="favAlbumsGrid"></div>
+
+      <div style="font-size: 0.84rem; color: var(--muted); margin-bottom: 6px;">Concluídas:</div>
+      <ul class="completed-list" id="completedSongsList">
+        <li>Nenhuma música concluída ainda.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const STATS_STORAGE_KEY = "jogo_artistas_letras_stats_v1";
+    const TRACK_PROGRESS_STORAGE_KEY = "jogo_artistas_letras_track_progress_v1";
+    const LOOSE_TRACKS_ALBUM = "Faixas Avulsas";
+
+    const POPULAR_ARTISTS_RANK = new Map([
+      ["taylor swift", 100],
+      ["the weeknd", 99],
+      ["drake", 98],
+      ["bad bunny", 97],
+      ["ariana grande", 96],
+      ["billie eilish", 95],
+      ["bruno mars", 94],
+      ["ed sheeran", 93],
+      ["sabrina carpenter", 92],
+      ["dua lipa", 91],
+      ["harry styles", 90],
+      ["post malone", 89],
+      ["eminem", 88],
+      ["rihanna", 87],
+      ["beyonce", 86],
+      ["justin bieber", 85],
+      ["coldplay", 84],
+      ["imagine dragons", 83],
+      ["olivia rodrigo", 82],
+      ["lady gaga", 81],
+      ["kendrick lamar", 80],
+      ["sza", 79],
+      ["doja cat", 78],
+      ["chappell roan", 77],
+      ["charli xcx", 76],
+      ["anitta", 75],
+      ["j balvin", 74],
+      ["karol g", 73],
+      ["maroon 5", 72],
+      ["linkin park", 71]
+    ]);
+
+    const SUGGESTION_ARTISTS_SEED = [
+      { name: "Ariana Grande", genre: "Pop" },
+      { name: "Taylor Swift", genre: "Pop / Country" },
+      { name: "The Weeknd", genre: "R&B / Pop" },
+      { name: "Sabrina Carpenter", genre: "Pop" },
+      { name: "Billie Eilish", genre: "Alternative / Pop" },
+      { name: "Dua Lipa", genre: "Pop / Dance" },
+      { name: "Bruno Mars", genre: "Pop / Funk" },
+      { name: "Ed Sheeran", genre: "Pop" },
+      { name: "Harry Styles", genre: "Pop / Rock" },
+      { name: "Drake", genre: "Hip-Hop / R&B" },
+      { name: "Lady Gaga", genre: "Pop" },
+      { name: "Olivia Rodrigo", genre: "Pop Rock" },
+      { name: "Doja Cat", genre: "Pop / Hip-Hop" },
+      { name: "SZA", genre: "R&B" },
+      { name: "Post Malone", genre: "Pop / Hip-Hop" },
+      { name: "Bad Bunny", genre: "Latin / Reggaeton" },
+      { name: "Charli xcx", genre: "Pop" },
+      { name: "Chappell Roan", genre: "Pop" },
+      { name: "Demi Lovato", genre: "Pop" },
+      { name: "Anitta", genre: "Pop / Funk" },
+      { name: "Coldplay", genre: "Alternative Rock" },
+      { name: "Imagine Dragons", genre: "Alternative Rock" },
+      { name: "Linkin Park", genre: "Rock" },
+      { name: "Green Day", genre: "Punk Rock" },
+      { name: "Rihanna", genre: "R&B / Pop" },
+      { name: "Beyoncé", genre: "R&B / Pop" },
+      { name: "Justin Bieber", genre: "Pop / R&B" },
+      { name: "Kendrick Lamar", genre: "Hip-Hop" },
+      { name: "Karol G", genre: "Latin" },
+      { name: "Maroon 5", genre: "Pop Rock" }
+    ];
+
+    const CONFUSABLE_CHAR_GROUPS = [
+      ["c", "k", "q", "s", "z"],
+      ["y", "i", "j"],
+      ["w", "v", "u"],
+      ["o", "0"],
+      ["e", "3"],
+      ["a", "4"]
+    ];
+
+    const BILLION_CLUB_STARTERS = [
+      { artist: "Ariana Grande", title: "7 rings", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "Side to Side", album: "Dangerous Woman" },
+      { artist: "The Weeknd", title: "Blinding Lights", album: "After Hours" },
+      { artist: "Taylor Swift", title: "Cruel Summer", album: "Lover" },
+      { artist: "Sabrina Carpenter", title: "Espresso", album: "Short n' Sweet" },
+      { artist: "Billie Eilish", title: "bad guy", album: "WHEN WE ALL FALL ASLEEP, WHERE DO WE GO?" },
+      { artist: "Dua Lipa", title: "Levitating", album: "Future Nostalgia" },
+      { artist: "Bruno Mars", title: "Uptown Funk", album: "Doo-Wops & Hooligans" },
+      { artist: "Ed Sheeran", title: "Shape of You", album: "÷" },
+      { artist: "Harry Styles", title: "As It Was", album: "Harry's House" }
+    ];
+
+    const AUTO_REVEAL_EXPRESSIONS = new Set([
+      "ah", "uh", "oh", "eh", "ih", "ooh", "aah", "uuh", "eeh",
+      "aham", "uhum", "mm", "mmm", "hm", "hmm", "ha", "haha", "hehe",
+      "la", "lala", "na", "nanana", "hey", "yo", "um", "uhm", "yeah", "yea"
+    ]);
+
+    let activeCatalog = [];
+    let artistQueue = [];
+    let albumQueue = [];
+    let currentTrack = null;
+    let currentTrackCompletedFlag = false;
+    let currentTrackNoHintCompleted = false;
+    let linesModel = [];
+    let hintsUsed = 0;
+    let attemptsUsed = 0;
+
+    let lastMatchedTargets = [];
+    let lastMatchedQuery = "";
+    let matchJumpIndex = -1;
+
+    let triedWordsMap = new Map();
+
+    let audioCtx = null;
+
+    const artistCatalogCache = new Map();
+    const artistOfficialAlbumsCache = new Map();
+    const knownArtistsDisplayMap = new Map();
+    const fetchedAlbumTracksCache = new Map();
+    let selectedStatsArtistKey = "";
+
+    let generatedShareBlob = null;
+    let generatedShareFilename = "card-jogo-artistas.png";
+
+    function createDefaultStats() {
+      return {
+        completedTracks: [],
+        wordsGuessed: 0,
+        sequencesGuessed: 0,
+        hintsUsed: 0,
+        artistHits: {},
+        knownArtists: {}
+      };
+    }
+
+    function loadPersistedStats() {
+      const base = createDefaultStats();
+      try {
+        const raw = window.localStorage.getItem(STATS_STORAGE_KEY);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return base;
+
+        return {
+          completedTracks: Array.isArray(parsed.completedTracks)
+            ? parsed.completedTracks.filter((item) => item && typeof item.title === "string")
+            : [],
+          wordsGuessed: Number.isFinite(Number(parsed.wordsGuessed)) ? Math.max(0, Number(parsed.wordsGuessed)) : 0,
+          sequencesGuessed: Number.isFinite(Number(parsed.sequencesGuessed)) ? Math.max(0, Number(parsed.sequencesGuessed)) : 0,
+          hintsUsed: Number.isFinite(Number(parsed.hintsUsed)) ? Math.max(0, Number(parsed.hintsUsed)) : 0,
+          artistHits: parsed.artistHits && typeof parsed.artistHits === "object" ? { ...parsed.artistHits } : {},
+          knownArtists: parsed.knownArtists && typeof parsed.knownArtists === "object" ? { ...parsed.knownArtists } : {}
+        };
+      } catch (_) {
+        return base;
+      }
+    }
+
+    const sessionStats = loadPersistedStats();
+
+    function savePersistedStats() {
+      const serializedKnown = {};
+      knownArtistsDisplayMap.forEach((displayName, key) => {
+        serializedKnown[key] = displayName;
+      });
+      sessionStats.knownArtists = serializedKnown;
+
+      try {
+        window.localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(sessionStats));
+      } catch (_) {}
+    }
+
+    function getTrackStorageKey(track) {
+      if (!track || !track.title) return "";
+      return `${normalizeText(track.artist || "")}::${normalizeWordKey(track.title)}`;
+    }
+
+    function loadAllTrackProgressMap() {
+      try {
+        const raw = window.localStorage.getItem(TRACK_PROGRESS_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveCurrentTrackProgress() {
+      if (!currentTrack || linesModel.length === 0) return;
+      const key = getTrackStorageKey(currentTrack);
+      if (!key) return;
+
+      const revealedWordIds = [];
+      linesModel.forEach((line) => {
+        line.words.forEach((word) => {
+          if (word.letterCount > 0 && isWordFullyRevealed(word)) {
+            revealedWordIds.push(word.id);
+          }
+        });
+      });
+
+      const serializedTried = Array.from(triedWordsMap.entries()).map(([wordKey, entry]) => ({
+        wordKey,
+        label: entry.label,
+        occurrences: entry.occurrences,
+        found: entry.found
+      }));
+
+      const allMap = loadAllTrackProgressMap();
+      allMap[key] = {
+        artist: currentTrack.artist || "",
+        title: currentTrack.title || "",
+        album: currentTrack.album || "",
+        artworkUrl: currentTrack.artworkUrl || "",
+        revealedWordIds,
+        hintsUsed,
+        attemptsUsed,
+        triedWords: serializedTried
+      };
+
+      try {
+        window.localStorage.setItem(TRACK_PROGRESS_STORAGE_KEY, JSON.stringify(allMap));
+      } catch (_) {}
+    }
+
+    function applySavedTrackProgress(track) {
+      if (!track) return false;
+      const key = getTrackStorageKey(track);
+      if (!key) return false;
+      const allMap = loadAllTrackProgressMap();
+      const saved = allMap[key];
+      if (!saved) return false;
+
+      if (Array.isArray(saved.revealedWordIds)) {
+        const idSet = new Set(saved.revealedWordIds);
+        linesModel.forEach((line) => {
+          line.words.forEach((word) => {
+            if (idSet.has(word.id)) {
+              revealWholeWord(word);
+            }
+          });
+        });
+      }
+
+      hintsUsed = Number.isFinite(Number(saved.hintsUsed)) ? Math.max(0, Number(saved.hintsUsed)) : 0;
+      attemptsUsed = Number.isFinite(Number(saved.attemptsUsed)) ? Math.max(0, Number(saved.attemptsUsed)) : 0;
+
+      if (Array.isArray(saved.triedWords)) {
+        saved.triedWords.forEach((item) => {
+          if (item && item.wordKey) {
+            triedWordsMap.set(item.wordKey, {
+              label: item.label || item.wordKey,
+              occurrences: Number(item.occurrences || 0),
+              found: Boolean(item.found)
+            });
+          }
+        });
+      }
+
+      return Array.isArray(saved.revealedWordIds) && saved.revealedWordIds.length > 0;
+    }
+
+    function clearSavedTrackProgress(track) {
+      if (!track) return;
+      const key = getTrackStorageKey(track);
+      if (!key) return;
+      const allMap = loadAllTrackProgressMap();
+      if (key in allMap) {
+        delete allMap[key];
+        try {
+          window.localStorage.setItem(TRACK_PROGRESS_STORAGE_KEY, JSON.stringify(allMap));
+        } catch (_) {}
+      }
+    }
+
+    function updateTrackAttemptHintDisplay() {
+      trackAttemptsCount.textContent = attemptsUsed;
+      trackHintsCount.textContent = hintsUsed;
+    }
+
+    function updateNextOccurrenceButtonState() {
+      const hasTargets = lastMatchedTargets.length > 0 && linesModel.length > 0;
+      btnNextOccurrence.disabled = !hasTargets;
+      if (!hasTargets) {
+        elJumpCycleHint.textContent = "";
+      }
+    }
+
+    function renderAttemptsLedger() {
+      if (!currentTrack || linesModel.length === 0) {
+        attemptsLedgerPanel.classList.add("view-hidden");
+        attemptsLedgerChips.innerHTML = "";
+        return;
+      }
+
+      attemptsLedgerPanel.classList.remove("view-hidden");
+      const entries = Array.from(triedWordsMap.entries());
+      attemptsLedgerCount.textContent = `${entries.length} ${entries.length === 1 ? "palavra" : "palavras"}`;
+      attemptsLedgerChips.innerHTML = "";
+
+      entries.forEach(([wordKey, data]) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = `attempt-chip ${data.found ? "found" : "not-found"}`;
+        chip.title = `Ir para a 1ª ocorrência de "${data.label}" (${data.occurrences}x na música)`;
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = data.label;
+
+        const countSpan = document.createElement("span");
+        countSpan.className = "attempt-chip-count";
+        countSpan.textContent = `${data.occurrences}x`;
+
+        chip.appendChild(labelSpan);
+        chip.appendChild(countSpan);
+
+        chip.addEventListener("click", () => {
+          focusWordInTrackByKey(wordKey, data.label, { resetToFirst: true });
+        });
+
+        attemptsLedgerChips.appendChild(chip);
+      });
+    }
+
+    function findWordOccurrenceIdsByKey(wordKey) {
+      const ids = [];
+      let canonicalLabel = wordKey;
+      linesModel.forEach((line) => {
+        line.words.forEach((word) => {
+          if (word.letterCount > 0 && word.wordKey === wordKey) {
+            ids.push(word.id);
+            canonicalLabel = word.chars.filter((c) => c.guessable).map((c) => c.original).join("");
+          }
+        });
+      });
+      return { ids, canonicalLabel };
+    }
+
+    function focusWordInTrackByKey(wordKey, fallbackLabel = "", options = {}) {
+      const { resetToFirst = false, advanceIfSame = false } = options;
+      const { ids, canonicalLabel } = findWordOccurrenceIdsByKey(wordKey);
+      const displayLabel = canonicalLabel || fallbackLabel || wordKey;
+
+      if (ids.length === 0) {
+        lastMatchedTargets = [];
+        lastMatchedQuery = wordKey;
+        matchJumpIndex = -1;
+        updateNextOccurrenceButtonState();
+        renderBoard();
+        setMessage(`A palavra "${displayLabel}" não aparece nesta música (0 vezes).`, "error");
+        return;
+      }
+
+      const isSameQuery = lastMatchedQuery === wordKey && lastMatchedTargets.length === ids.length;
+      lastMatchedTargets = ids;
+      lastMatchedQuery = wordKey;
+
+      if (resetToFirst || !isSameQuery) {
+        matchJumpIndex = 0;
+      } else if (advanceIfSame) {
+        matchJumpIndex = (matchJumpIndex + 1) % ids.length;
+      } else if (matchJumpIndex < 0) {
+        matchJumpIndex = 0;
+      }
+
+      updateNextOccurrenceButtonState();
+      renderBoard();
+      jumpToMatchTarget(matchJumpIndex);
+    }
+
+    function hideTrackSummaryTab() {
+      trackSummaryTab.classList.add("view-hidden");
+    }
+
+    function showTrackSummaryTab() {
+      if (!currentTrack) return;
+      summaryTrackTitle.textContent = `Resumo — ${currentTrack.title}`;
+      summaryAttemptsValue.textContent = attemptsUsed;
+      summaryHintsValue.textContent = hintsUsed;
+      if (currentTrackNoHintCompleted) {
+        summaryBadgeValue.textContent = "☆ Concluída sem dicas";
+        summaryNoteText.textContent = "Você completou esta música sem usar Revelar Palavra, garantindo a borda especial.";
+      } else {
+        summaryBadgeValue.textContent = "★ Concluída";
+        summaryNoteText.textContent = "Música finalizada com sucesso.";
+      }
+      trackSummaryTab.classList.remove("view-hidden");
+    }
+
+    function resetCurrentTrack() {
+      if (!currentTrack || linesModel.length === 0) return;
+
+      clearSavedTrackProgress(currentTrack);
+      hideTrackSummaryTab();
+
+      const tKey = normalizeWordKey(currentTrack.title);
+      const aNorm = normalizeText(currentTrack.artist || "");
+      sessionStats.completedTracks = sessionStats.completedTracks.filter(
+        (c) => !(normalizeWordKey(c.title) === tKey && (!aNorm || normalizeText(c.artist) === aNorm))
+      );
+      savePersistedStats();
+
+      currentTrackCompletedFlag = false;
+      currentTrackNoHintCompleted = false;
+      hintsUsed = 0;
+      attemptsUsed = 0;
+      lastMatchedTargets = [];
+      lastMatchedQuery = "";
+      matchJumpIndex = -1;
+      triedWordsMap.clear();
+
+      linesModel.forEach((line) => {
+        line.words.forEach((word) => {
+          const shouldReveal = word.letterCount > 0 && shouldAutoRevealWord(word.letterCount, word.wordKey);
+          word.chars.forEach((chObj) => {
+            if (chObj.guessable) {
+              chObj.revealed = shouldReveal;
+            }
+          });
+        });
+      });
+
+      updateTrackAttemptHintDisplay();
+      updateNextOccurrenceButtonState();
+      updateCompletionStarUI(currentTrack);
+      populateTrackSelector();
+      renderBoard();
+      updatePersonalStatsUI();
+      setMessage(`Progresso de "${currentTrack.title}" reiniciado.`, "info");
+    }
+
+    function resetAllStats() {
+      const confirmed = window.confirm("Tem certeza de que deseja reiniciar todas as estatísticas salvas?");
+      if (!confirmed) return;
+
+      const fresh = createDefaultStats();
+      sessionStats.completedTracks = fresh.completedTracks;
+      sessionStats.wordsGuessed = fresh.wordsGuessed;
+      sessionStats.sequencesGuessed = fresh.sequencesGuessed;
+      sessionStats.hintsUsed = fresh.hintsUsed;
+      sessionStats.artistHits = fresh.artistHits;
+      sessionStats.knownArtists = fresh.knownArtists;
+
+      knownArtistsDisplayMap.clear();
+      if (currentTrack && currentTrack.artist) {
+        registerKnownArtist(currentTrack.artist);
+      }
+
+      currentTrackCompletedFlag = false;
+      currentTrackNoHintCompleted = false;
+      hintsUsed = 0;
+      attemptsUsed = 0;
+      hideTrackSummaryTab();
+
+      try {
+        window.localStorage.removeItem(STATS_STORAGE_KEY);
+      } catch (_) {}
+
+      savePersistedStats();
+      updateTrackAttemptHintDisplay();
+      populateTrackSelector();
+      updateCompletionStarUI(currentTrack);
+      updatePersonalStatsUI();
+      setMessage("Estatísticas reiniciadas.", "success");
+    }
+
+    const firstVisitModal = document.getElementById("firstVisitModal");
+    const btnDismissFirstVisit = document.getElementById("btnDismissFirstVisit");
+
+    const shareCardModal = document.getElementById("shareCardModal");
+    const shareModalTitle = document.getElementById("shareModalTitle");
+    const sharePreviewImage = document.getElementById("sharePreviewImage");
+    const btnCloseShareModal = document.getElementById("btnCloseShareModal");
+    const btnShareNative = document.getElementById("btnShareNative");
+    const btnDownloadShareCard = document.getElementById("btnDownloadShareCard");
+
+    const gameView = document.getElementById("gameView");
+    const statsPageView = document.getElementById("statsPageView");
+    const statsArtistSelect = document.getElementById("statsArtistSelect");
+    const btnOpenStatsPage = document.getElementById("btnOpenStatsPage");
+    const btnBackToGame = document.getElementById("btnBackToGame");
+    const btnShareArtistCard = document.getElementById("btnShareArtistCard");
+    const btnResetStats = document.getElementById("btnResetStats");
+    const btnResetCurrentTrack = document.getElementById("btnResetCurrentTrack");
+
+    const elTitle = document.getElementById("songTitle");
+    const trackCompletionStar = document.getElementById("trackCompletionStar");
+    const trackAttemptsCount = document.getElementById("trackAttemptsCount");
+    const trackHintsCount = document.getElementById("trackHintsCount");
+    const elAlbum = document.getElementById("songAlbum");
+    const albumCoverBox = document.getElementById("albumCoverBox");
+    const btnOpenYouTube = document.getElementById("btnOpenYouTube");
+    const btnOpenSpotify = document.getElementById("btnOpenSpotify");
+    const btnNextOccurrence = document.getElementById("btnNextOccurrence");
+
+    const attemptsLedgerPanel = document.getElementById("attemptsLedgerPanel");
+    const attemptsLedgerCount = document.getElementById("attemptsLedgerCount");
+    const attemptsLedgerChips = document.getElementById("attemptsLedgerChips");
+
+    const trackSummaryTab = document.getElementById("trackSummaryTab");
+    const summaryTrackTitle = document.getElementById("summaryTrackTitle");
+    const summaryAttemptsValue = document.getElementById("summaryAttemptsValue");
+    const summaryHintsValue = document.getElementById("summaryHintsValue");
+    const summaryBadgeValue = document.getElementById("summaryBadgeValue");
+    const summaryNoteText = document.getElementById("summaryNoteText");
+    const btnShareCompletedTrack = document.getElementById("btnShareCompletedTrack");
+    const btnCloseSummaryTab = document.getElementById("btnCloseSummaryTab");
+
+    const statusPanel = document.getElementById("statusPanel");
+    const elBoard = document.getElementById("lyricsBoard");
+    const bottomTrackActions = document.getElementById("bottomTrackActions");
+    const elMessage = document.getElementById("messageBox");
+    const elMessageText = document.getElementById("messageText");
+    const elJumpCycleHint = document.getElementById("jumpCycleHint");
+
+    const elWordsStat = document.getElementById("statWords");
+    const elProgress = document.getElementById("statProgress");
+    const elArtistCompleted = document.getElementById("statArtistCompleted");
+    const elQueueArtistStat = document.getElementById("statQueueArtist");
+    const elQueueAlbumStat = document.getElementById("statQueueAlbum");
+
+    const elGuessForm = document.getElementById("guessForm");
+    const elGuessInput = document.getElementById("guessInput");
+    const btnSubmitGuess = document.getElementById("btnSubmitGuess");
+    const btnRandomArtist = document.getElementById("btnRandomArtist");
+    const btnRandomAlbum = document.getElementById("btnRandomAlbum");
+    const btnRevealWord = document.getElementById("btnRevealWord");
+    const btnRevealAll = document.getElementById("btnRevealAll");
+
+    const artistInput = document.getElementById("artistInput");
+    const artistAutocompleteDropdown = document.getElementById("artistAutocompleteDropdown");
+    const btnSearchArtist = document.getElementById("btnSearchArtist");
+    const albumSelect = document.getElementById("albumSelect");
+    const trackSelect = document.getElementById("trackSelect");
+    const btnLoadSelected = document.getElementById("btnLoadSelected");
+
+    function showFirstVisitNoticeOnPageLoad() {
+      firstVisitModal.classList.remove("view-hidden");
+    }
+
+    function dismissFirstVisitNotice() {
+      firstVisitModal.classList.add("view-hidden");
+    }
+
+    function loadImageForCanvas(url) {
+      return new Promise((resolve) => {
+        if (!url) {
+          resolve(null);
+          return;
+        }
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+      const words = (text || "").split(/\s+/).filter(Boolean);
+      const lines = [];
+      let current = "";
+      for (const word of words) {
+        const testLine = current ? `${current} ${word}` : word;
+        if (ctx.measureText(testLine).width <= maxWidth) {
+          current = testLine;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+          if (lines.length >= maxLines) break;
+        }
+      }
+      if (current && lines.length < maxLines) {
+        lines.push(current);
+      }
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, x, y + idx * lineHeight);
+      });
+      return lines.length;
+    }
+
+    async function renderStoryShareCardCanvas(cardData) {
+      const W = 1080;
+      const H = 1920;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, "#191326");
+      grad.addColorStop(0.55, "#111118");
+      grad.addColorStop(1, "#0d1b22");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      const glow = ctx.createRadialGradient(W * 0.5, 480, 60, W * 0.5, 520, 650);
+      glow.addColorStop(0, "rgba(199, 146, 234, 0.28)");
+      glow.addColorStop(1, "rgba(199, 146, 234, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "#c792ea";
+      ctx.font = "700 32px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText("JOGO DOS ARTISTAS • LETRAS", 96, 150);
+
+      ctx.fillStyle = "#9898b0";
+      ctx.font = "600 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText(cardData.kicker || "DESTAQUE", 96, 200);
+
+      const artSize = 520;
+      const artX = (W - artSize) / 2;
+      const artY = 265;
+      const img = await loadImageForCanvas(cardData.artworkUrl || "");
+
+      ctx.save();
+      drawRoundedRect(ctx, artX, artY, artSize, artSize, 36);
+      if (cardData.specialBorder) {
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = "#ffd166";
+        ctx.stroke();
+      } else {
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+        ctx.stroke();
+      }
+      ctx.clip();
+
+      if (img) {
+        ctx.drawImage(img, artX, artY, artSize, artSize);
+      } else {
+        ctx.fillStyle = "#252530";
+        ctx.fillRect(artX, artY, artSize, artSize);
+        ctx.fillStyle = "#9898b0";
+        ctx.font = "700 42px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("JOGO DOS ARTISTAS", W / 2, artY + artSize / 2);
+        ctx.textAlign = "left";
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "#f4f4f8";
+      ctx.font = "800 64px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      const titleLines = drawWrappedText(ctx, cardData.title || "", 96, 875, W - 192, 74, 2);
+
+      const subtitleY = 875 + titleLines * 74 + 14;
+      ctx.fillStyle = "#c792ea";
+      ctx.font = "600 38px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      drawWrappedText(ctx, cardData.subtitle || "", 96, subtitleY, W - 192, 46, 2);
+
+      const statsTop = 1130;
+      cardData.stats.forEach((st, idx) => {
+        const boxX = 96;
+        const boxY = statsTop + idx * 145;
+        const boxW = W - 192;
+        const boxH = 122;
+
+        drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 20);
+        ctx.fillStyle = "rgba(27, 27, 35, 0.9)";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(152, 152, 176, 0.25)";
+        ctx.stroke();
+
+        ctx.fillStyle = "#9898b0";
+        ctx.font = "600 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(st.label, boxX + 32, boxY + 46);
+
+        ctx.fillStyle = "#7fdbca";
+        ctx.font = "800 42px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(String(st.value), boxX + 32, boxY + 96);
+      });
+
+      ctx.fillStyle = "#9898b0";
+      ctx.font = "500 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.fillText("Compartilhado direto do Jogo dos Artistas", 96, H - 110);
+
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob), "image/png");
+      });
+    }
+
+    async function openShareCardModal(modalTitle, filename, cardData) {
+      const blob = await renderStoryShareCardCanvas(cardData);
+      if (!blob) return;
+
+      generatedShareBlob = blob;
+      generatedShareFilename = filename;
+
+      const prevSrc = sharePreviewImage.src;
+      if (prevSrc && prevSrc.startsWith("blob:")) {
+        URL.revokeObjectURL(prevSrc);
+      }
+      sharePreviewImage.src = URL.createObjectURL(blob);
+      shareModalTitle.textContent = modalTitle;
+      shareCardModal.classList.remove("view-hidden");
+    }
+
+    function closeShareCardModal() {
+      shareCardModal.classList.add("view-hidden");
+    }
+
+    async function shareGeneratedCardNative() {
+      if (!generatedShareBlob) return;
+      const file = new File([generatedShareBlob], generatedShareFilename, { type: "image/png" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: shareModalTitle.textContent,
+            text: "Confira meu progresso no Jogo dos Artistas!"
+          });
+          return;
+        } catch (_) {}
+      }
+      downloadGeneratedCard();
+    }
+
+    function downloadGeneratedCard() {
+      if (!generatedShareBlob) return;
+      const url = URL.createObjectURL(generatedShareBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = generatedShareFilename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function shareCompletedTrackCard() {
+      if (!currentTrack) return;
+      const badgeText = currentTrackNoHintCompleted
+        ? "☆ Concluída sem dicas (Borda especial)"
+        : "★ Concluída";
+
+      openShareCardModal(
+        "Compartilhar música concluída",
+        `musica-${normalizeWordKey(currentTrack.title) || "faixa"}.png`,
+        {
+          kicker: "MÚSICA CONCLUÍDA",
+          title: currentTrack.title,
+          subtitle: `${currentTrack.artist} • ${currentTrack.album}`,
+          artworkUrl: currentTrack.artworkUrl || "",
+          specialBorder: currentTrackNoHintCompleted,
+          stats: [
+            { label: "TENTATIVAS", value: attemptsUsed },
+            { label: "DICAS USADAS", value: hintsUsed },
+            { label: "STATUS", value: badgeText }
+          ]
+        }
+      );
+    }
+
+    function getAlbumStatsSnapshot(artistKey, albumName) {
+      const sourceCatalog = getCatalogForArtistKey(artistKey);
+      const albumTracks = sourceCatalog.filter((t) => (t.album || LOOSE_TRACKS_ALBUM) === albumName);
+      const total = albumTracks.length;
+      let completed = 0;
+      let noHintCompleted = 0;
+      let artwork = "";
+
+      albumTracks.forEach((tr) => {
+        if (!artwork && tr.artworkUrl) artwork = tr.artworkUrl;
+        const rec = sessionStats.completedTracks.find((c) => {
+          const cNorm = normalizeText(c.artist || "");
+          const matchArt = cNorm === artistKey || cNorm.includes(artistKey) || artistKey.includes(cNorm);
+          return matchArt && normalizeWordKey(c.title) === normalizeWordKey(tr.title);
+        });
+        if (rec) {
+          completed += 1;
+          if (rec.noHints) noHintCompleted += 1;
+        }
+      });
+
+      const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+      const hasSpecialBorder = total > 0 && completed >= total && noHintCompleted >= total;
+
+      return { total, completed, pct, artwork, hasSpecialBorder };
+    }
+
+    function shareAlbumCard(albumName) {
+      const targetKey = selectedStatsArtistKey || getDefaultStatsArtistKey();
+      const catForTarget = getCatalogForArtistKey(targetKey);
+      const displayArtist =
+        knownArtistsDisplayMap.get(targetKey) ||
+        (catForTarget[0] && catForTarget[0].artist) ||
+        targetKey ||
+        "Artista";
+
+      const snap = getAlbumStatsSnapshot(targetKey, albumName);
+      openShareCardModal(
+        `Compartilhar álbum — ${albumName}`,
+        `album-${normalizeWordKey(albumName) || "album"}.png`,
+        {
+          kicker: "ESTATÍSTICAS DO ÁLBUM",
+          title: albumName,
+          subtitle: displayArtist,
+          artworkUrl: snap.artwork,
+          specialBorder: snap.hasSpecialBorder,
+          stats: [
+            { label: "MÚSICAS CONCLUÍDAS", value: `${snap.completed} / ${snap.total}` },
+            { label: "CONCLUSÃO DO ÁLBUM", value: `${snap.pct}%` },
+            { label: "BORDA ESPECIAL", value: snap.hasSpecialBorder ? "Desbloqueada ★" : "Em progresso" }
+          ]
+        }
+      );
+    }
+
+    function shareArtistStatsCard() {
+      const targetKey = selectedStatsArtistKey || getDefaultStatsArtistKey();
+      const catForTarget = getCatalogForArtistKey(targetKey);
+      const displayArtist =
+        knownArtistsDisplayMap.get(targetKey) ||
+        (catForTarget[0] && catForTarget[0].artist) ||
+        targetKey ||
+        "Artista";
+
+      const artistTotal = catForTarget.length;
+      const artistCompleted = sessionStats.completedTracks.filter((c) => {
+        const cNorm = normalizeText(c.artist || "");
+        return cNorm === targetKey || cNorm.includes(targetKey) || targetKey.includes(cNorm);
+      }).length;
+      const artistPct = artistTotal === 0 ? 0 : Math.min(100, Math.round((artistCompleted / artistTotal) * 100));
+      const artistArt = (catForTarget.find((t) => t.artworkUrl) || {}).artworkUrl || "";
+
+      openShareCardModal(
+        `Compartilhar artista — ${displayArtist}`,
+        `artista-${normalizeWordKey(displayArtist) || "artista"}.png`,
+        {
+          kicker: "ESTATÍSTICAS DO ARTISTA",
+          title: displayArtist,
+          subtitle: `${artistCompleted} de ${artistTotal} músicas concluídas`,
+          artworkUrl: artistArt,
+          specialBorder: artistTotal > 0 && artistCompleted >= artistTotal,
+          stats: [
+            { label: "% DO ARTISTA CONCLUÍDO", value: `${artistPct}%` },
+            { label: "TOTAL DE MÚSICAS CONCLUÍDAS", value: sessionStats.completedTracks.length },
+            { label: "PALAVRAS / DICAS NO JOGO", value: `${sessionStats.wordsGuessed} / ${sessionStats.hintsUsed}` }
+          ]
+        }
+      );
+    }
+
+    function setTrackActiveUI(isActive) {
+      btnOpenYouTube.disabled = !isActive;
+      btnOpenSpotify.disabled = !isActive;
+      btnRevealWord.disabled = !isActive;
+      btnRevealAll.disabled = !isActive;
+      elGuessInput.disabled = !isActive;
+      btnSubmitGuess.disabled = !isActive;
+      updateNextOccurrenceButtonState();
+
+      if (isActive) {
+        elGuessInput.placeholder = "Digite uma palavra ou frase para adivinhar...";
+        statusPanel.classList.remove("view-hidden");
+        elBoard.classList.remove("view-hidden");
+        bottomTrackActions.classList.remove("view-hidden");
+        renderAttemptsLedger();
+      } else {
+        elGuessInput.value = "";
+        elGuessInput.placeholder = "Selecione uma música para começar a adivinhar...";
+        statusPanel.classList.add("view-hidden");
+        elBoard.classList.add("view-hidden");
+        bottomTrackActions.classList.add("view-hidden");
+        attemptsLedgerPanel.classList.add("view-hidden");
+        hideTrackSummaryTab();
+      }
+    }
+
+    function clearCurrentTrackSelection() {
+      currentTrack = null;
+      currentTrackCompletedFlag = false;
+      currentTrackNoHintCompleted = false;
+      linesModel = [];
+      hintsUsed = 0;
+      attemptsUsed = 0;
+      lastMatchedTargets = [];
+      lastMatchedQuery = "";
+      matchJumpIndex = -1;
+      triedWordsMap.clear();
+
+      updateTrackAttemptHintDisplay();
+      elBoard.innerHTML = "";
+      elTitle.textContent = "Escolha uma música";
+      elAlbum.textContent = activeCatalog[0] && activeCatalog[0].artist
+        ? `${activeCatalog[0].artist} • Selecione um álbum ou música`
+        : "Nenhuma faixa selecionada";
+      updateCompletionStarUI(null);
+      renderAlbumCover("");
+      elJumpCycleHint.textContent = "";
+      setTrackActiveUI(false);
+    }
+
+    function fetchWithTimeout(resource, options = {}, timeoutMs = 6500) {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      const mergedOptions = controller ? { ...options, signal: controller.signal } : options;
+
+      return fetch(resource, mergedOptions).finally(() => {
+        if (timer) clearTimeout(timer);
+      });
+    }
+
+    function normalizeText(str) {
+      return (str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    }
+
+    function normalizeWordKey(str) {
+      return normalizeText(str).replace(/[^a-z0-9]/g, "");
+    }
+
+    function isFeaturedVersionTitle(title) {
+      return /\b(feat\.?|ft\.?|featuring)\b/i.test(title || "");
+    }
+
+    function isDisallowedAlternativeVersionTitle(title) {
+      if (isFeaturedVersionTitle(title)) return false;
+      return /\b(live|ao vivo|acoustic|acústico|acustico|instrumental|karaoke|remix|remixes|remastered|remasterizado|demo|extended|club mix|radio edit|sped up|slowed|version|versão|versao|edit|dub|vip|session|sessions|unplugged|mtv)\b/i.test(title || "");
+    }
+
+    function stripTrackVersionTags(title) {
+      const raw = (title || "").trim();
+      if (isFeaturedVersionTitle(raw)) return raw;
+      return raw
+        .replace(/\s*[\(\[]([^\)\]]*)[\)\]]/g, (full, inner) => {
+          if (isFeaturedVersionTitle(inner)) return full;
+          if (isDisallowedAlternativeVersionTitle(inner)) return "";
+          return full;
+        })
+        .replace(/\s*[-–—]\s*([^-–—]+)$/, (full, tail) => {
+          if (isFeaturedVersionTitle(tail)) return full;
+          if (isDisallowedAlternativeVersionTitle(tail)) return "";
+          return full;
+        })
+        .replace(/\s{2,}/g, " ")
+        .trim() || raw;
+    }
+
+    const EDITION_KEYWORDS_REGEX = /\b(deluxe|expanded|special|anniversary|remaster(?:ed)?|live|tour|bonus|standard|clean|explicit|version|edition|taylor'?s version|super deluxe|platinum|collector'?s|international|japan|japanese|uk|us|target|walmart|apple music|spotify|itunes|commentary|instrumental|karaoke|acoustic|remix|remixes|anthology|complete|reissue|mono|stereo)\b/i;
+
+    function isDeluxeAlbumName(name) {
+      return /\b(deluxe|expanded|super deluxe|complete|anthology)\b/i.test(name || "");
+    }
+
+    function stripEditionSuffix(name) {
+      let cleaned = (name || "").trim();
+
+      cleaned = cleaned.replace(/\s*[\(\[]([^\)\]]*)[\)\]]/g, (full, inner) => {
+        if (EDITION_KEYWORDS_REGEX.test(inner) || /\b(19|20)\d{2}\b/.test(inner) || /\bdisc\s*\d/i.test(inner)) {
+          return "";
+        }
+        return full;
+      });
+
+      cleaned = cleaned.replace(/\s*[-–—:]\s*([^-–—:]+)$/, (full, tail) => {
+        if (EDITION_KEYWORDS_REGEX.test(tail) || /\b(19|20)\d{2}\b/.test(tail)) {
+          return "";
+        }
+        return full;
+      });
+
+      return cleaned.replace(/\s{2,}/g, " ").trim();
+    }
+
+    function getCanonicalAlbumKey(name) {
+      const stripped = stripEditionSuffix(name) || (name || "");
+      return normalizeWordKey(stripped);
+    }
+
+    function isNonStudioCompilationName(name) {
+      const n = normalizeText(name || "");
+      return /\b(greatest hits|best of|the essential|anthology|collection|collections|compilation|soundtrack|original motion picture|cast recording|tribute|karaoke|instrumental|remix album|remixes|mixtape|ep\b|single|live from|live at|live in|bbc radio|session|sessions|unplugged)\b/i.test(n);
+    }
+
+    function consolidateOfficialAlbums(rawEntries) {
+      const sorted = [...rawEntries].sort((a, b) => {
+        const aStripped = stripEditionSuffix(a.rawName);
+        const bStripped = stripEditionSuffix(b.rawName);
+        const aIsBase = normalizeText(aStripped) === normalizeText(a.rawName) ? 1 : 0;
+        const bIsBase = normalizeText(bStripped) === normalizeText(b.rawName) ? 1 : 0;
+        if (aIsBase !== bIsBase) return bIsBase - aIsBase;
+        if (aStripped.length !== bStripped.length) return aStripped.length - bStripped.length;
+        return b.score - a.score;
+      });
+
+      const canonicalGroups = [];
+
+      sorted.forEach((entry) => {
+        const baseName = stripEditionSuffix(entry.rawName) || entry.rawName;
+        const key = normalizeWordKey(baseName);
+        if (!key) return;
+
+        let matchedGroup = canonicalGroups.find((g) => g.key === key);
+
+        if (!matchedGroup && key.length >= 5) {
+          matchedGroup = canonicalGroups.find((g) => {
+            const shorter = g.key.length <= key.length ? g.key : key;
+            const longer = g.key.length <= key.length ? key : g.key;
+            if (shorter.length < 5) return false;
+            if (!longer.startsWith(shorter)) return false;
+            const remainderRaw = longer.slice(shorter.length);
+            return remainderRaw.length <= 18;
+          });
+        }
+
+        if (matchedGroup) {
+          matchedGroup.keys.add(key);
+          matchedGroup.keys.add(normalizeWordKey(entry.rawName));
+          matchedGroup.score = Math.max(matchedGroup.score, entry.score);
+          matchedGroup.trackCount = Math.max(matchedGroup.trackCount, entry.trackCount);
+          if (!matchedGroup.artwork && entry.artwork) {
+            matchedGroup.artwork = entry.artwork;
+          }
+          const curIsExactBase = normalizeText(matchedGroup.name) === normalizeText(stripEditionSuffix(matchedGroup.name));
+          const newIsExactBase = normalizeText(baseName) === normalizeText(entry.rawName);
+          if (newIsExactBase && !curIsExactBase && baseName.length <= matchedGroup.name.length) {
+            matchedGroup.name = baseName;
+          }
+        } else {
+          canonicalGroups.push({
+            key,
+            keys: new Set([key, normalizeWordKey(entry.rawName)]),
+            name: baseName,
+            score: entry.score,
+            trackCount: entry.trackCount,
+            artwork: entry.artwork || ""
+          });
+        }
+      });
+
+      const lookupByAnyKey = new Map();
+      canonicalGroups.forEach((group) => {
+        group.keys.forEach((k) => {
+          lookupByAnyKey.set(k, group);
+        });
+      });
+
+      return { canonicalGroups, lookupByAnyKey };
+    }
+
+    function filterAndDeduplicateTracks(tracks) {
+      const cleanCandidates = [];
+      tracks.forEach((tr) => {
+        const rawTitle = (tr.title || "").trim();
+        if (!rawTitle) return;
+        if (isDisallowedAlternativeVersionTitle(rawTitle)) return;
+
+        const cleanTitle = stripTrackVersionTags(rawTitle);
+        if (isDisallowedAlternativeVersionTitle(cleanTitle)) return;
+
+        cleanCandidates.push({
+          ...tr,
+          title: cleanTitle,
+          isFeat: isFeaturedVersionTitle(cleanTitle),
+          titleKey: normalizeWordKey(cleanTitle)
+        });
+      });
+
+      cleanCandidates.sort((a, b) => {
+        if (a.isFeat !== b.isFeat) return a.isFeat ? 1 : -1;
+        return a.title.length - b.title.length;
+      });
+
+      const seenTitleKeys = new Set();
+      const result = [];
+      cleanCandidates.forEach((tr) => {
+        if (!tr.titleKey || seenTitleKeys.has(tr.titleKey)) return;
+        seenTitleKeys.add(tr.titleKey);
+        result.push(tr);
+      });
+      return result;
+    }
+
+    function registerKnownArtist(artistName) {
+      const clean = (artistName || "").trim();
+      if (!clean) return "";
+      const key = normalizeText(clean);
+      if (!knownArtistsDisplayMap.has(key)) {
+        knownArtistsDisplayMap.set(key, clean);
+        savePersistedStats();
+      }
+      return key;
+    }
+
+    function hydrateSavedArtists() {
+      if (sessionStats.knownArtists && typeof sessionStats.knownArtists === "object") {
+        Object.entries(sessionStats.knownArtists).forEach(([key, displayName]) => {
+          if (key && typeof displayName === "string" && displayName.trim()) {
+            knownArtistsDisplayMap.set(key, displayName.trim());
+          }
+        });
+      }
+      sessionStats.completedTracks.forEach((item) => {
+        if (item && item.artist) {
+          const key = normalizeText(item.artist);
+          if (!knownArtistsDisplayMap.has(key)) {
+            knownArtistsDisplayMap.set(key, item.artist.trim());
+          }
+        }
+      });
+    }
+
+    function playCongratulatoryChime() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+
+          const startTime = now + idx * 0.11;
+          gain.gain.setValueAtTime(0.0001, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.09, startTime + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.45);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(startTime);
+          osc.stop(startTime + 0.48);
+        });
+      } catch (_) {}
+    }
+
+    function openStatsPage() {
+      syncStatsArtistSelector();
+      updatePersonalStatsUI();
+      gameView.classList.add("view-hidden");
+      statsPageView.classList.remove("view-hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function closeStatsPage() {
+      statsPageView.classList.add("view-hidden");
+      gameView.classList.remove("view-hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function getCompletedTrackRecord(track) {
+      if (!track || !track.title) return null;
+      const tKey = normalizeWordKey(track.title);
+      const aNorm = normalizeText(track.artist || "");
+      return sessionStats.completedTracks.find(
+        (c) => normalizeWordKey(c.title) === tKey && (!aNorm || normalizeText(c.artist) === aNorm)
+      ) || null;
+    }
+
+    function updateCompletionStarUI(track) {
+      if (!track) {
+        trackCompletionStar.classList.remove("gold", "silver");
+        return;
+      }
+      const record = getCompletedTrackRecord(track);
+      const completed = Boolean(record) || currentTrackCompletedFlag;
+      const noHint = record ? Boolean(record.noHints) : currentTrackNoHintCompleted;
+
+      trackCompletionStar.classList.remove("gold", "silver");
+      if (!completed) return;
+
+      if (noHint) {
+        trackCompletionStar.textContent = "☆";
+        trackCompletionStar.classList.add("silver");
+        trackCompletionStar.title = "Música completa sem usar Revelar Palavra";
+      } else {
+        trackCompletionStar.textContent = "★";
+        trackCompletionStar.classList.add("gold");
+        trackCompletionStar.title = "Música completa";
+      }
+    }
+
+    function canonicalizeConfusableChar(ch) {
+      for (const group of CONFUSABLE_CHAR_GROUPS) {
+        if (group.includes(ch)) return group[0];
+      }
+      return ch;
+    }
+
+    function phoneticFuzzyKey(str) {
+      const clean = normalizeWordKey(str);
+      if (!clean) return "";
+      let out = "";
+      for (let i = 0; i < clean.length; i++) {
+        const mapped = canonicalizeConfusableChar(clean[i]);
+        if (out.length === 0 || out[out.length - 1] !== mapped) {
+          out += mapped;
+        }
+      }
+      return out;
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[m][n];
+    }
+
+    function isArtistFuzzyMatch(query, candidateName) {
+      const qNorm = normalizeText(query).trim();
+      const cNorm = normalizeText(candidateName).trim();
+      if (!qNorm || !cNorm) return false;
+      if (cNorm.includes(qNorm) || qNorm.includes(cNorm)) return true;
+
+      const qPhon = phoneticFuzzyKey(qNorm);
+      const cPhon = phoneticFuzzyKey(cNorm);
+      if (qPhon.length >= 2 && (cPhon.includes(qPhon) || qPhon.includes(cPhon))) {
+        return true;
+      }
+
+      const maxAllowed = qNorm.length <= 4 ? 1 : Math.min(3, Math.floor(qNorm.length / 2.5));
+      if (Math.abs(qNorm.length - cNorm.length) > maxAllowed + 2) return false;
+
+      if (levenshtein(qNorm, cNorm) <= maxAllowed) return true;
+      if (levenshtein(qPhon, cPhon) <= maxAllowed) return true;
+
+      const cTokens = cNorm.split(/\s+/);
+      for (const tok of cTokens) {
+        if (tok.length >= 2) {
+          const tokPhon = phoneticFuzzyKey(tok);
+          if (levenshtein(qNorm, tok) <= maxAllowed || levenshtein(qPhon, tokPhon) <= maxAllowed) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function buildFuzzySearchVariants(queryText) {
+      const base = normalizeText(queryText).trim();
+      if (!base) return [];
+      const variants = new Set([queryText.trim(), base]);
+
+      const swapPairs = [
+        ["y", "i"],
+        ["i", "y"],
+        ["c", "k"],
+        ["k", "c"],
+        ["c", "s"],
+        ["s", "c"],
+        ["w", "v"],
+        ["v", "w"],
+        ["z", "s"],
+        ["s", "z"],
+        ["ph", "f"],
+        ["f", "ph"]
+      ];
+
+      for (const [from, to] of swapPairs) {
+        if (base.includes(from)) {
+          variants.add(base.split(from).join(to));
+        }
+      }
+
+      const phon = phoneticFuzzyKey(base);
+      if (phon.length >= 2) {
+        variants.add(phon);
+      }
+
+      return Array.from(variants).slice(0, 4);
+    }
+
+    function scoreArtistPopularity(artistName, apiIndex) {
+      const norm = normalizeText(artistName);
+      let baseScore = 0;
+
+      for (const [knownName, rankScore] of POPULAR_ARTISTS_RANK.entries()) {
+        if (norm === knownName) {
+          baseScore = Math.max(baseScore, rankScore + 20);
+        } else if (norm.includes(knownName) || knownName.includes(norm)) {
+          baseScore = Math.max(baseScore, rankScore);
+        }
+      }
+
+      const apiPositionBonus = Math.max(0, 40 - apiIndex * 3);
+      return baseScore + apiPositionBonus;
+    }
+
+    function getLocalArtistSuggestions(queryText) {
+      const cleaned = (queryText || "").trim();
+      if (!cleaned) return [];
+      const normQuery = normalizeText(cleaned);
+
+      const poolMap = new Map();
+      SUGGESTION_ARTISTS_SEED.forEach((item, idx) => {
+        poolMap.set(normalizeText(item.name), {
+          name: item.name,
+          genre: item.genre,
+          score: scoreArtistPopularity(item.name, idx)
+        });
+      });
+
+      knownArtistsDisplayMap.forEach((displayName, key) => {
+        if (!poolMap.has(key)) {
+          poolMap.set(key, {
+            name: displayName,
+            genre: "Artista",
+            score: scoreArtistPopularity(displayName, 10)
+          });
+        }
+      });
+
+      return Array.from(poolMap.values())
+        .filter((item) => isArtistFuzzyMatch(cleaned, item.name))
+        .map((item) => {
+          const normName = normalizeText(item.name);
+          const prefixBonus = normName.startsWith(normQuery) ? 35 : 0;
+          const exactBonus = normName === normQuery ? 40 : 0;
+          return { ...item, score: item.score + prefixBonus + exactBonus };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 8);
+    }
+
+    function getActiveArtistName() {
+      if (currentTrack && currentTrack.artist) return currentTrack.artist;
+      if (activeCatalog[0] && activeCatalog[0].artist) return activeCatalog[0].artist;
+      if (artistInput.value.trim()) return artistInput.value.trim();
+      return "";
+    }
+
+    function updateRandomButtonsLabels() {
+      const artistName = getActiveArtistName();
+      btnRandomArtist.textContent = artistName ? `Aleatório (${artistName})` : "Aleatório";
+      btnRandomArtist.title = artistName
+        ? `Próxima música aleatória de ${artistName}`
+        : "Próxima música aleatória do artista";
+
+      const selectedAlbum = albumSelect.value;
+      const activeAlbumName = (selectedAlbum && selectedAlbum !== "__ALL__")
+        ? selectedAlbum
+        : (currentTrack && currentTrack.album ? currentTrack.album : "");
+
+      if (activeAlbumName) {
+        btnRandomAlbum.textContent = `Aleatório (${activeAlbumName})`;
+        btnRandomAlbum.title = `Aleatório do álbum atual: ${activeAlbumName}`;
+      } else {
+        btnRandomAlbum.textContent = "Aleatório do álbum";
+        btnRandomAlbum.title = "Aleatório do álbum atual";
+      }
+    }
+
+    function isGuessableChar(ch) {
+      return /[a-zA-Z0-9À-ÿ]/.test(ch);
+    }
+
+    function shouldAutoRevealWord(letterCount, wordKey) {
+      if (letterCount <= 1) return true;
+      if (AUTO_REVEAL_EXPRESSIONS.has(wordKey)) return true;
+      if (/^(ah+|uh+|oh+|eh+|mm+|hm+|ha+|la+|na+)$/.test(wordKey)) return true;
+      return false;
+    }
+
+    function setMessage(text, type = "info", cycleInfo = "") {
+      elMessageText.textContent = text;
+      if (cycleInfo) {
+        elJumpCycleHint.textContent = cycleInfo;
+      }
+      elMessage.className = "sticky-feedback-bar";
+      if (type === "error") elMessage.classList.add("error");
+      if (type === "success") elMessage.classList.add("success");
+    }
+
+    function openExternalDirect(appUrl, webUrl) {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+      if (isMobile && appUrl) {
+        const start = Date.now();
+        window.location.href = appUrl;
+        setTimeout(() => {
+          if (Date.now() - start < 1600) {
+            window.open(webUrl, "_blank", "noopener,noreferrer");
+          }
+        }, 700);
+      } else {
+        window.open(webUrl, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    async function openYouTubeDirectFirstResult(track) {
+      if (!track || !track.title) return;
+      const query = `${track.title || ""} ${track.artist || ""}`.trim();
+      const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+
+      try {
+        const itunesUrl = new URL("https://itunes.apple.com/search");
+        itunesUrl.searchParams.set("term", query);
+        itunesUrl.searchParams.set("entity", "musicVideo");
+        itunesUrl.searchParams.set("limit", "1");
+        const res = await fetchWithTimeout(itunesUrl.toString(), {}, 4000);
+        if (res.ok) {
+          const data = await res.json();
+          const first = (data.results || [])[0];
+          if (first && first.trackViewUrl) {
+            openExternalDirect(null, first.trackViewUrl);
+            return;
+          }
+        }
+      } catch (_) {}
+      openExternalDirect(`youtube://results?search_query=${encodeURIComponent(query)}`, searchUrl);
+    }
+
+    async function openSpotifyDirectFirstResult(track) {
+      if (!track || !track.title) return;
+      const query = `${track.title || ""} ${track.artist || ""}`.trim();
+      const webSearchUrl = `https://open.spotify.com/search/${encodeURIComponent(query)}`;
+
+      try {
+        const itunesUrl = new URL("https://itunes.apple.com/search");
+        itunesUrl.searchParams.set("term", query);
+        itunesUrl.searchParams.set("entity", "song");
+        itunesUrl.searchParams.set("limit", "1");
+        const res = await fetchWithTimeout(itunesUrl.toString(), {}, 4000);
+        if (res.ok) {
+          const data = await res.json();
+          const first = (data.results || [])[0];
+          if (first && first.trackName && first.artistName) {
+            const exactQuery = `${first.trackName} ${first.artistName}`;
+            const uri = `spotify:search:${encodeURIComponent(exactQuery)}`;
+            const webUrl = `https://open.spotify.com/search/${encodeURIComponent(exactQuery)}`;
+            openExternalDirect(uri, webUrl);
+            return;
+          }
+        }
+      } catch (_) {}
+      openExternalDirect(`spotify:search:${encodeURIComponent(query)}`, webSearchUrl);
+    }
+
+    function renderAlbumCover(url) {
+      if (!url) {
+        albumCoverBox.textContent = "Álbum";
+        return;
+      }
+      albumCoverBox.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = "Capa do álbum";
+      img.onerror = () => {
+        albumCoverBox.textContent = "Álbum";
+      };
+      albumCoverBox.appendChild(img);
+    }
+
+    async function ensureTrackArtwork(track) {
+      if (!track) return;
+      if (track.artworkUrl) {
+        renderAlbumCover(track.artworkUrl);
+        return;
+      }
+      try {
+        const url = new URL("https://itunes.apple.com/search");
+        url.searchParams.set("term", `${track.artist || ""} ${track.title || ""}`.trim());
+        url.searchParams.set("entity", "song");
+        url.searchParams.set("limit", "5");
+        const res = await fetchWithTimeout(url.toString(), {}, 4500);
+        if (!res.ok) return;
+        const data = await res.json();
+        const match = (data.results || []).find((r) => r.artworkUrl600 || r.artworkUrl100);
+        if (match) {
+          track.artworkUrl = match.artworkUrl600 || match.artworkUrl100;
+          if (currentTrack && normalizeText(currentTrack.title) === normalizeText(track.title)) {
+            renderAlbumCover(track.artworkUrl);
+          }
+        }
+      } catch (_) {}
+    }
+
+    function isWordMatch(guessKey, targetKey) {
+      if (!guessKey || !targetKey) return false;
+      return guessKey === targetKey;
+    }
+
+    function shuffleArray(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getAlbumPool() {
+      const selectedAlbum = albumSelect.value;
+      if (selectedAlbum && selectedAlbum !== "__ALL__") {
+        return activeCatalog.filter((t) => t.album === selectedAlbum);
+      }
+      if (currentTrack && currentTrack.album) {
+        const sameAlbum = activeCatalog.filter((t) => t.album === currentTrack.album);
+        if (sameAlbum.length > 0) return sameAlbum;
+      }
+      return activeCatalog;
+    }
+
+    function refillArtistQueue(excludeTrack = null) {
+      let nextQueue = shuffleArray(activeCatalog);
+      if (excludeTrack && nextQueue.length > 1 && nextQueue[nextQueue.length - 1].title === excludeTrack.title) {
+        const swapIdx = nextQueue.findIndex((t) => t.title !== excludeTrack.title);
+        if (swapIdx >= 0) {
+          [nextQueue[nextQueue.length - 1], nextQueue[swapIdx]] = [nextQueue[swapIdx], nextQueue[nextQueue.length - 1]];
+        }
+      }
+      artistQueue = nextQueue;
+      updateQueueStats();
+    }
+
+    function refillAlbumQueue(excludeTrack = null) {
+      const pool = getAlbumPool();
+      let nextQueue = shuffleArray(pool);
+      if (excludeTrack && nextQueue.length > 1 && nextQueue[nextQueue.length - 1].title === excludeTrack.title) {
+        const swapIdx = nextQueue.findIndex((t) => t.title !== excludeTrack.title);
+        if (swapIdx >= 0) {
+          [nextQueue[nextQueue.length - 1], nextQueue[swapIdx]] = [nextQueue[swapIdx], nextQueue[nextQueue.length - 1]];
+        }
+      }
+      albumQueue = nextQueue;
+      updateQueueStats();
+    }
+
+    function pickNextFromArtist() {
+      if (activeCatalog.length === 0) return null;
+      if (artistQueue.length === 0) {
+        refillArtistQueue(currentTrack);
+      }
+      const next = artistQueue.pop();
+      updateQueueStats();
+      return next;
+    }
+
+    function pickNextFromAlbum() {
+      const pool = getAlbumPool();
+      if (pool.length === 0) return null;
+      if (albumQueue.length === 0) {
+        refillAlbumQueue(currentTrack);
+      }
+      const next = albumQueue.pop();
+      updateQueueStats();
+      return next;
+    }
+
+    function getNextSequentialTrackInList(pool, current) {
+      if (!Array.isArray(pool) || pool.length === 0) return null;
+      if (!current) return pool[0];
+      const curIdx = pool.findIndex(
+        (t) =>
+          normalizeWordKey(t.title) === normalizeWordKey(current.title) &&
+          normalizeText(t.album || "") === normalizeText(current.album || "")
+      );
+      if (curIdx < 0) return pool[0];
+      return pool[(curIdx + 1) % pool.length];
+    }
+
+    function updateQueueStats() {
+      elQueueArtistStat.textContent = artistQueue.length;
+      elQueueAlbumStat.textContent = albumQueue.length;
+    }
+
+    function getCompletedCountForCurrentArtist() {
+      const artistName = getActiveArtistName();
+      if (!artistName) return 0;
+      const targetArtist = normalizeText(artistName);
+      return sessionStats.completedTracks.filter((item) => normalizeText(item.artist) === targetArtist).length;
+    }
+
+    function recordArtistHit(artistName) {
+      const clean = (artistName || "").trim();
+      if (!clean) return;
+      registerKnownArtist(clean);
+      sessionStats.artistHits[clean] = (sessionStats.artistHits[clean] || 0) + 1;
+      savePersistedStats();
+    }
+
+    function getDefaultStatsArtistKey() {
+      if (currentTrack && currentTrack.artist) {
+        return registerKnownArtist(currentTrack.artist);
+      }
+      if (activeCatalog[0] && activeCatalog[0].artist) {
+        return registerKnownArtist(activeCatalog[0].artist);
+      }
+      const entries = Object.entries(sessionStats.artistHits);
+      if (entries.length > 0) {
+        entries.sort((a, b) => b[1] - a[1]);
+        return registerKnownArtist(entries[0][0]);
+      }
+      const firstKnown = Array.from(knownArtistsDisplayMap.keys())[0];
+      return firstKnown || "";
+    }
+
+    function syncStatsArtistSelector() {
+      const keys = new Set([
+        ...Array.from(knownArtistsDisplayMap.keys()),
+        ...Array.from(artistCatalogCache.keys()),
+        ...sessionStats.completedTracks.map((c) => normalizeText(c.artist || "")).filter(Boolean)
+      ]);
+
+      if (!selectedStatsArtistKey || !keys.has(selectedStatsArtistKey)) {
+        selectedStatsArtistKey = getDefaultStatsArtistKey();
+      }
+
+      const sortedKeys = Array.from(keys).sort((a, b) => {
+        const rankA = POPULAR_ARTISTS_RANK.get(a) || 0;
+        const rankB = POPULAR_ARTISTS_RANK.get(b) || 0;
+        if (rankA !== rankB) return rankB - rankA;
+        const labelA = knownArtistsDisplayMap.get(a) || a;
+        const labelB = knownArtistsDisplayMap.get(b) || b;
+        return labelA.localeCompare(labelB, "pt-BR");
+      });
+
+      statsArtistSelect.innerHTML = "";
+      sortedKeys.forEach((key) => {
+        const opt = document.createElement("option");
+        opt.value = key;
+        const knownLabel = knownArtistsDisplayMap.get(key);
+        const cat = artistCatalogCache.get(key);
+        opt.textContent = knownLabel || (cat && cat[0] && cat[0].artist) || key;
+        statsArtistSelect.appendChild(opt);
+      });
+
+      if (selectedStatsArtistKey) {
+        statsArtistSelect.value = selectedStatsArtistKey;
+      }
+    }
+
+    function getCatalogForArtistKey(artistKey) {
+      if (!artistKey) return [];
+      if (artistCatalogCache.has(artistKey)) {
+        return artistCatalogCache.get(artistKey);
+      }
+      for (const [k, list] of artistCatalogCache.entries()) {
+        if (k.includes(artistKey) || artistKey.includes(k)) {
+          return list;
+        }
+      }
+      return activeCatalog.filter((t) => normalizeText(t.artist).includes(artistKey));
+    }
+
+    function renderArtistAlbums(artistKey, artistDisplayName) {
+      const gridEl = document.getElementById("favAlbumsGrid");
+      const titleEl = document.getElementById("favAlbumsTitle");
+      gridEl.innerHTML = "";
+
+      if (!artistKey) {
+        titleEl.textContent = "Álbuns oficiais:";
+        return;
+      }
+
+      titleEl.textContent = `Álbuns oficiais de ${artistDisplayName}:`;
+
+      const sourceCatalog = getCatalogForArtistKey(artistKey);
+      const albumMap = new Map();
+
+      sourceCatalog.forEach((tr) => {
+        const albName = tr.album || LOOSE_TRACKS_ALBUM;
+        if (albName === LOOSE_TRACKS_ALBUM) return;
+        if (!albumMap.has(albName)) {
+          albumMap.set(albName, {
+            name: albName,
+            total: 0,
+            completed: 0,
+            noHintCompleted: 0,
+            artwork: tr.artworkUrl || ""
+          });
+        }
+        const entry = albumMap.get(albName);
+        entry.total += 1;
+        if (!entry.artwork && tr.artworkUrl) {
+          entry.artwork = tr.artworkUrl;
+        }
+      });
+
+      const completedRecords = sessionStats.completedTracks.filter((c) => {
+        const cNorm = normalizeText(c.artist || "");
+        return cNorm === artistKey || cNorm.includes(artistKey) || artistKey.includes(cNorm);
+      });
+
+      const seenTrackKeys = new Set();
+      completedRecords.forEach((rec) => {
+        const trackKey = normalizeWordKey(rec.title);
+        if (seenTrackKeys.has(trackKey)) return;
+        seenTrackKeys.add(trackKey);
+        const matchedTrack = sourceCatalog.find((t) => normalizeWordKey(t.title) === trackKey);
+        if (matchedTrack && albumMap.has(matchedTrack.album)) {
+          const albEntry = albumMap.get(matchedTrack.album);
+          albEntry.completed += 1;
+          if (rec.noHints) {
+            albEntry.noHintCompleted += 1;
+          }
+        }
+      });
+
+      if (albumMap.size === 0) {
+        const p = document.createElement("p");
+        p.style.fontSize = "0.78rem";
+        p.style.color = "var(--muted)";
+        p.style.margin = "0";
+        p.textContent = "Busque ou jogue faixas deste artista para visualizar seus álbuns.";
+        gridEl.appendChild(p);
+        return;
+      }
+
+      albumMap.forEach((alb) => {
+        const isAlbumCompleted = alb.total > 0 && alb.completed >= alb.total;
+        const hasSpecialBorder = isAlbumCompleted && alb.noHintCompleted >= alb.total;
+        const pct = alb.total === 0 ? 0 : Math.round((alb.completed / alb.total) * 100);
+
+        const tile = document.createElement("div");
+        tile.className = `fav-album-tile ${isAlbumCompleted ? "completed" : "locked"}${hasSpecialBorder ? " special-border" : ""}`;
+        tile.title = `Clique para compartilhar o álbum ${alb.name}`;
+
+        const tooltip = document.createElement("div");
+        tooltip.className = "fav-album-tooltip";
+        tooltip.textContent = `${alb.name} — ${alb.completed}/${alb.total} (${pct}%) • Clique para compartilhar`;
+        tile.appendChild(tooltip);
+
+        const thumb = document.createElement("div");
+        thumb.className = "fav-album-thumb";
+        if (alb.artwork) {
+          const img = document.createElement("img");
+          img.src = alb.artwork;
+          img.alt = alb.name;
+          img.onerror = () => {
+            thumb.textContent = "Sem capa";
+          };
+          thumb.appendChild(img);
+        } else {
+          thumb.textContent = "Sem capa";
+        }
+        tile.appendChild(thumb);
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "fav-album-name";
+        nameEl.textContent = alb.name;
+        tile.appendChild(nameEl);
+
+        const progEl = document.createElement("div");
+        progEl.className = "fav-album-progress";
+        progEl.textContent = `${alb.completed}/${alb.total} (${pct}%)`;
+        tile.appendChild(progEl);
+
+        const shareBtn = document.createElement("button");
+        shareBtn.type = "button";
+        shareBtn.className = "fav-album-share-btn";
+        shareBtn.textContent = "Compartilhar";
+        shareBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          shareAlbumCard(alb.name);
+        });
+        tile.appendChild(shareBtn);
+
+        tile.addEventListener("click", () => {
+          shareAlbumCard(alb.name);
+        });
+
+        gridEl.appendChild(tile);
+      });
+    }
+
+    function updatePersonalStatsUI() {
+      syncStatsArtistSelector();
+      const targetKey = selectedStatsArtistKey || getDefaultStatsArtistKey();
+      const catForTarget = getCatalogForArtistKey(targetKey);
+      const displayArtist =
+        knownArtistsDisplayMap.get(targetKey) ||
+        (catForTarget[0] && catForTarget[0].artist) ||
+        targetKey ||
+        "—";
+
+      document.getElementById("statSelectedArtist").textContent = displayArtist;
+      document.getElementById("personalSongsCompleted").textContent = sessionStats.completedTracks.length;
+      document.getElementById("statWordsAndHints").textContent = `${sessionStats.wordsGuessed} / ${sessionStats.hintsUsed}`;
+      elArtistCompleted.textContent = getCompletedCountForCurrentArtist();
+
+      const artistTotal = catForTarget.length;
+      const artistCompleted = sessionStats.completedTracks.filter((c) => {
+        const cNorm = normalizeText(c.artist || "");
+        return cNorm === targetKey || cNorm.includes(targetKey) || targetKey.includes(cNorm);
+      }).length;
+      const artistPct = artistTotal === 0 ? 0 : Math.min(100, Math.round((artistCompleted / artistTotal) * 100));
+      document.getElementById("statSelectedArtistPct").textContent = `${artistPct}%`;
+
+      renderArtistAlbums(targetKey, displayArtist);
+
+      const listEl = document.getElementById("completedSongsList");
+      listEl.innerHTML = "";
+      if (sessionStats.completedTracks.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "Nenhuma música concluída ainda.";
+        listEl.appendChild(li);
+      } else {
+        sessionStats.completedTracks.forEach((item) => {
+          const li = document.createElement("li");
+          const starSpan = document.createElement("span");
+          if (item.noHints) {
+            starSpan.className = "star-silver-inline";
+            starSpan.textContent = "☆ ";
+            starSpan.title = "Concluída sem usar Revelar Palavra";
+          } else {
+            starSpan.className = "star-gold-inline";
+            starSpan.textContent = "★ ";
+            starSpan.title = "Concluída";
+          }
+          li.appendChild(starSpan);
+          li.appendChild(document.createTextNode(`${item.title} — ${item.artist}`));
+          listEl.appendChild(li);
+        });
+      }
+    }
+
+    function markCurrentTrackCompletedIfNeeded() {
+      if (!currentTrack) return;
+      if (!currentTrackCompletedFlag) {
+        currentTrackCompletedFlag = true;
+        currentTrackNoHintCompleted = hintsUsed === 0;
+
+        const existing = getCompletedTrackRecord(currentTrack);
+        if (!existing) {
+          sessionStats.completedTracks.push({
+            artist: currentTrack.artist,
+            title: currentTrack.title,
+            noHints: currentTrackNoHintCompleted
+          });
+        } else if (currentTrackNoHintCompleted) {
+          existing.noHints = true;
+        }
+
+        registerKnownArtist(currentTrack.artist);
+        selectedStatsArtistKey = normalizeText(currentTrack.artist);
+        savePersistedStats();
+        populateTrackSelector();
+        updateCompletionStarUI(currentTrack);
+        playCongratulatoryChime();
+        updatePersonalStatsUI();
+      }
+      showTrackSummaryTab();
+    }
+
+    function populateAlbumAndTrackSelectors(preferredAlbum = "__ALL__") {
+      const studioAlbums = Array.from(
+        new Set(activeCatalog.map((t) => t.album).filter((alb) => alb && alb !== LOOSE_TRACKS_ALBUM))
+      );
+      const hasLooseTracks = activeCatalog.some((t) => t.album === LOOSE_TRACKS_ALBUM);
+      const albums = hasLooseTracks ? [...studioAlbums, LOOSE_TRACKS_ALBUM] : studioAlbums;
+
+      albumSelect.innerHTML = "";
+
+      const allOpt = document.createElement("option");
+      allOpt.value = "__ALL__";
+      allOpt.textContent = "Todos os álbuns";
+      albumSelect.appendChild(allOpt);
+
+      albums.forEach((alb) => {
+        const opt = document.createElement("option");
+        opt.value = alb;
+        opt.textContent = alb;
+        albumSelect.appendChild(opt);
+      });
+
+      if (preferredAlbum && (preferredAlbum === "__ALL__" || albums.includes(preferredAlbum))) {
+        albumSelect.value = preferredAlbum;
+      } else {
+        albumSelect.value = "__ALL__";
+      }
+
+      const hasCatalog = activeCatalog.length > 0;
+      albumSelect.disabled = !hasCatalog;
+      trackSelect.disabled = !hasCatalog;
+      btnLoadSelected.disabled = !hasCatalog;
+      btnRandomArtist.disabled = !hasCatalog;
+      btnRandomAlbum.disabled = !hasCatalog;
+
+      populateTrackSelector();
+      refillArtistQueue(currentTrack);
+      refillAlbumQueue(currentTrack);
+      updateRandomButtonsLabels();
+    }
+
+    function populateTrackSelector() {
+      const pool = albumSelect.value === "__ALL__"
+        ? activeCatalog
+        : activeCatalog.filter((t) => t.album === albumSelect.value);
+      trackSelect.innerHTML = "";
+
+      const allTracksOpt = document.createElement("option");
+      allTracksOpt.value = "__ALL_TRACKS__";
+      allTracksOpt.textContent = "Todas as músicas";
+      trackSelect.appendChild(allTracksOpt);
+
+      pool.forEach((track, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const rec = getCompletedTrackRecord(track);
+        const starPrefix = rec ? (rec.noHints ? "☆ " : "★ ") : "";
+        opt.textContent = albumSelect.value === "__ALL__"
+          ? `${starPrefix}${track.title} (${track.album})`
+          : `${starPrefix}${track.title}`;
+        trackSelect.appendChild(opt);
+      });
+
+      trackSelect.value = "__ALL_TRACKS__";
+    }
+
+    async function ensureCompleteAlbumTracks(artistName, albumName) {
+      const cleanArtist = (artistName || getActiveArtistName()).trim();
+      const cleanAlbum = (albumName || "").trim();
+      if (!cleanArtist || !cleanAlbum || cleanAlbum === "__ALL__" || cleanAlbum === LOOSE_TRACKS_ALBUM || cleanAlbum === "Álbum Principal") {
+        return;
+      }
+
+      const cacheKey = `${normalizeText(cleanArtist)}::${getCanonicalAlbumKey(cleanAlbum)}`;
+      if (fetchedAlbumTracksCache.has(cacheKey)) {
+        const cached = fetchedAlbumTracksCache.get(cacheKey);
+        mergeTracksIntoCatalog(cached, cleanAlbum);
+        return;
+      }
+
+      try {
+        const searchUrl = new URL("https://itunes.apple.com/search");
+        searchUrl.searchParams.set("term", `${cleanAlbum} ${cleanArtist}`);
+        searchUrl.searchParams.set("entity", "album");
+        searchUrl.searchParams.set("limit", "10");
+        const albumRes = await fetchWithTimeout(searchUrl.toString(), {}, 5000);
+        if (!albumRes.ok) return;
+        const albumData = await albumRes.json();
+
+        const targetBase = getCanonicalAlbumKey(cleanAlbum);
+        const matchingCollections = (albumData.results || []).filter((col) => {
+          const sameArtist = !col.artistName || isArtistFuzzyMatch(cleanArtist, col.artistName);
+          const colBase = getCanonicalAlbumKey(col.collectionName || "");
+          return sameArtist && col.collectionId && (colBase === targetBase || colBase.startsWith(targetBase) || targetBase.startsWith(colBase));
+        });
+
+        matchingCollections.sort((a, b) => Number(b.trackCount || 0) - Number(a.trackCount || 0));
+        const targetCols = matchingCollections.slice(0, 1);
+        if (targetCols.length === 0) return;
+
+        const lookupResponses = await Promise.all(
+          targetCols.map(async (col) => {
+            const lookupUrl = new URL("https://itunes.apple.com/lookup");
+            lookupUrl.searchParams.set("id", String(col.collectionId));
+            lookupUrl.searchParams.set("entity", "song");
+            lookupUrl.searchParams.set("limit", "200");
+            const res = await fetchWithTimeout(lookupUrl.toString(), {}, 5500);
+            if (!res.ok) return [];
+            const data = await res.json();
+            return (data.results || []).filter((r) => r.wrapperType === "track" && r.trackName);
+          })
+        );
+
+        const collected = [];
+        lookupResponses.flat().forEach((item) => {
+          if (isDisallowedAlternativeVersionTitle(item.trackName)) return;
+          const cleanTitle = stripTrackVersionTags(item.trackName);
+          if (isDisallowedAlternativeVersionTitle(cleanTitle)) return;
+          collected.push({
+            artist: (item.artistName || cleanArtist).trim(),
+            title: cleanTitle,
+            album: cleanAlbum,
+            discNumber: Number(item.discNumber || 1),
+            trackNumber: Number(item.trackNumber || 999),
+            artworkUrl: item.artworkUrl600 || item.artworkUrl100 || ""
+          });
+        });
+
+        collected.sort((a, b) => {
+          if (a.discNumber !== b.discNumber) return a.discNumber - b.discNumber;
+          return a.trackNumber - b.trackNumber;
+        });
+
+        const filteredCollected = filterAndDeduplicateTracks(collected);
+
+        if (filteredCollected.length > 0) {
+          fetchedAlbumTracksCache.set(cacheKey, filteredCollected);
+          mergeTracksIntoCatalog(filteredCollected, cleanAlbum);
+        }
+      } catch (_) {}
+    }
+
+    function mergeTracksIntoCatalog(newAlbumTracks, albumName) {
+      if (!Array.isArray(newAlbumTracks) || newAlbumTracks.length === 0) return;
+
+      const existingInAlbum = activeCatalog.filter((t) => normalizeText(t.album) === normalizeText(albumName));
+      const existingByTitleKey = new Map();
+      existingInAlbum.forEach((t, idx) => {
+        existingByTitleKey.set(normalizeWordKey(t.title), { track: t, idx });
+      });
+
+      const orderedAlbumTracks = [];
+      const seenKeys = new Set();
+
+      newAlbumTracks.forEach((nt) => {
+        const k = normalizeWordKey(nt.title);
+        if (!k || seenKeys.has(k)) return;
+        seenKeys.add(k);
+        const prev = existingByTitleKey.get(k);
+        orderedAlbumTracks.push({
+          artist: nt.artist,
+          title: nt.title,
+          album: albumName,
+          artworkUrl: (prev && prev.track.artworkUrl) || nt.artworkUrl || ""
+        });
+      });
+
+      existingInAlbum.forEach((et) => {
+        const k = normalizeWordKey(et.title);
+        if (!seenKeys.has(k)) {
+          seenKeys.add(k);
+          orderedAlbumTracks.push({ ...et, album: albumName });
+        }
+      });
+
+      const otherTracks = activeCatalog.filter((t) => normalizeText(t.album) !== normalizeText(albumName));
+      activeCatalog = [...otherTracks, ...orderedAlbumTracks];
+
+      const artistKey = normalizeText(getActiveArtistName());
+      if (artistKey) {
+        artistCatalogCache.set(artistKey, [...activeCatalog]);
+      }
+
+      const prevSelectedTrackVal = trackSelect.value;
+      populateTrackSelector();
+      if (prevSelectedTrackVal && Array.from(trackSelect.options).some((o) => o.value === prevSelectedTrackVal)) {
+        trackSelect.value = prevSelectedTrackVal;
+      }
+      refillAlbumQueue(currentTrack);
+      updateRandomButtonsLabels();
+    }
+
+    function closeAutocompleteDropdown() {
+      artistAutocompleteDropdown.classList.remove("open");
+    }
+
+    function renderAutocompleteDropdown(rankedArtists) {
+      artistAutocompleteDropdown.innerHTML = "";
+      if (!rankedArtists || rankedArtists.length === 0) {
+        closeAutocompleteDropdown();
+        return;
+      }
+
+      rankedArtists.forEach(({ name, genre }) => {
+        const row = document.createElement("div");
+        row.className = "autocomplete-item";
+        row.setAttribute("role", "option");
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = name;
+
+        const metaSpan = document.createElement("span");
+        metaSpan.className = "autocomplete-item-meta";
+        metaSpan.textContent = genre || "Artista";
+
+        row.appendChild(nameSpan);
+        row.appendChild(metaSpan);
+
+        const selectArtist = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          artistInput.value = name;
+          closeAutocompleteDropdown();
+          searchArtistCatalog(name);
+        };
+
+        row.addEventListener("pointerdown", selectArtist);
+        row.addEventListener("click", selectArtist);
+
+        artistAutocompleteDropdown.appendChild(row);
+      });
+
+      artistAutocompleteDropdown.classList.add("open");
+    }
+
+    let autocompleteTimer = null;
+    async function updateArtistAutocomplete(queryText) {
+      const cleaned = queryText.trim();
+      if (cleaned.length < 1) {
+        closeAutocompleteDropdown();
+        return;
+      }
+
+      const localMatches = getLocalArtistSuggestions(cleaned);
+      if (localMatches.length > 0) {
+        renderAutocompleteDropdown(localMatches);
+      }
+
+      const normQuery = normalizeText(cleaned);
+      const variants = buildFuzzySearchVariants(cleaned).slice(0, 2);
+
+      try {
+        const responses = await Promise.all(
+          variants.map(async (term) => {
+            const url = new URL("https://itunes.apple.com/search");
+            url.searchParams.set("term", term);
+            url.searchParams.set("entity", "musicArtist");
+            url.searchParams.set("limit", "12");
+            const res = await fetchWithTimeout(url.toString(), {}, 3500);
+            if (!res.ok) return [];
+            const data = await res.json();
+            return data.results || [];
+          })
+        );
+
+        const mapByNorm = new Map();
+        localMatches.forEach((m) => {
+          mapByNorm.set(normalizeText(m.name), { ...m });
+        });
+
+        responses.flat().forEach((item, idx) => {
+          if (!item.artistName) return;
+          if (!isArtistFuzzyMatch(cleaned, item.artistName)) return;
+
+          const normName = normalizeText(item.artistName);
+          const exactOrPrefix = normName.startsWith(normQuery) ? 25 : 0;
+          const exactMatch = normName === normQuery ? 30 : 0;
+          const popScore = scoreArtistPopularity(item.artistName, idx) + exactOrPrefix + exactMatch;
+
+          const existing = mapByNorm.get(normName);
+          if (!existing || popScore > existing.score) {
+            mapByNorm.set(normName, {
+              name: item.artistName.trim(),
+              genre: item.primaryGenreName || "Artista",
+              score: popScore
+            });
+          }
+        });
+
+        const sorted = Array.from(mapByNorm.values())
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 8);
+
+        if (artistInput.value.trim().length >= 1) {
+          renderAutocompleteDropdown(sorted);
+        }
+      } catch (_) {
+        if (localMatches.length > 0 && artistInput.value.trim().length >= 1) {
+          renderAutocompleteDropdown(localMatches);
+        }
+      }
+    }
+
+    function resolveOfficialAlbumLookup(albumResults, songResults, artistQuery, resolvedArtist) {
+      const rawEntries = [];
+
+      (albumResults || []).forEach((item) => {
+        if (!item.collectionName || !item.artistName) return;
+        if (!isArtistFuzzyMatch(artistQuery, item.artistName) && !isArtistFuzzyMatch(resolvedArtist, item.artistName)) {
+          return;
+        }
+        const rawName = item.collectionName.trim();
+        if (isNonStudioCompilationName(rawName)) return;
+
+        const trackCount = Number(item.trackCount || 0);
+        if (trackCount > 0 && trackCount < 5) return;
+
+        const baseName = stripEditionSuffix(rawName) || rawName;
+        const isBaseEdition = baseName.toLowerCase() === rawName.toLowerCase();
+        const score = (trackCount >= 7 ? 20 : trackCount * 2) + (isBaseEdition ? 15 : 0);
+
+        rawEntries.push({
+          rawName,
+          score,
+          trackCount,
+          artwork: item.artworkUrl600 || item.artworkUrl100 || ""
+        });
+      });
+
+      if (rawEntries.length === 0) {
+        const countsByAlbum = new Map();
+        (songResults || []).forEach((item) => {
+          if (!item.collectionName || !item.artistName) return;
+          if (!isArtistFuzzyMatch(artistQuery, item.artistName) && !isArtistFuzzyMatch(resolvedArtist, item.artistName)) {
+            return;
+          }
+          const rawName = item.collectionName.trim();
+          if (isNonStudioCompilationName(rawName)) return;
+          const baseName = stripEditionSuffix(rawName) || rawName;
+          const key = normalizeWordKey(baseName);
+          if (!key) return;
+          const cur = countsByAlbum.get(key) || {
+            rawName: baseName,
+            count: 0,
+            artwork: item.artworkUrl600 || item.artworkUrl100 || ""
+          };
+          cur.count += 1;
+          if (!cur.artwork && (item.artworkUrl600 || item.artworkUrl100)) {
+            cur.artwork = item.artworkUrl600 || item.artworkUrl100;
+          }
+          countsByAlbum.set(key, cur);
+        });
+
+        countsByAlbum.forEach((val) => {
+          if (val.count >= 4 || countsByAlbum.size <= 3) {
+            rawEntries.push({
+              rawName: val.rawName,
+              score: val.count,
+              trackCount: val.count,
+              artwork: val.artwork
+            });
+          }
+        });
+      }
+
+      return consolidateOfficialAlbums(rawEntries);
+    }
+
+    function isolateDeluxeBonusTracks(tracks) {
+      const byCanonicalKey = new Map();
+      tracks.forEach((tr) => {
+        const canonKey = getCanonicalAlbumKey(tr.album || "");
+        if (!canonKey || tr.album === LOOSE_TRACKS_ALBUM) return;
+        if (!byCanonicalKey.has(canonKey)) {
+          byCanonicalKey.set(canonKey, []);
+        }
+        byCanonicalKey.get(canonKey).push(tr);
+      });
+
+      const deluxeExclusiveTitleKeysByCanon = new Map();
+      byCanonicalKey.forEach((groupTracks, canonKey) => {
+        const standardTracks = groupTracks.filter((t) => !isDeluxeAlbumName(t.album));
+        const deluxeTracks = groupTracks.filter((t) => isDeluxeAlbumName(t.album));
+        if (standardTracks.length > 0 && deluxeTracks.length > 0) {
+          const standardSet = new Set(standardTracks.map((t) => normalizeWordKey(t.title)));
+          const bonusOnly = deluxeTracks.filter((t) => !standardSet.has(normalizeWordKey(t.title)));
+          if (bonusOnly.length > 0) {
+            deluxeExclusiveTitleKeysByCanon.set(canonKey, new Set(bonusOnly.map((t) => normalizeWordKey(t.title))));
+          }
+        }
+      });
+
+      return tracks.filter((tr) => {
+        if (!tr.album || tr.album === LOOSE_TRACKS_ALBUM || !isDeluxeAlbumName(tr.album)) {
+          return true;
+        }
+        const canonKey = getCanonicalAlbumKey(tr.album);
+        const exclusiveSet = deluxeExclusiveTitleKeysByCanon.get(canonKey);
+        if (!exclusiveSet) return true;
+        return exclusiveSet.has(normalizeWordKey(tr.title));
+      });
+    }
+
+    function buildStarterFallbackCatalog(artistQuery) {
+      const matches = BILLION_CLUB_STARTERS.filter((item) =>
+        isArtistFuzzyMatch(artistQuery, item.artist)
+      );
+      if (matches.length > 0) {
+        return matches.map((m) => ({ ...m, artworkUrl: "" }));
+      }
+      const localSugg = getLocalArtistSuggestions(artistQuery);
+      const displayArtist = (localSugg[0] && localSugg[0].name) || artistQuery.trim();
+      return [
+        {
+          artist: displayArtist,
+          title: "Greatest Hit",
+          album: LOOSE_TRACKS_ALBUM,
+          artworkUrl: ""
+        }
+      ];
+    }
+
+    async function searchArtistCatalog(artistName) {
+      const cleanedArtist = artistName.trim();
+      if (!cleanedArtist) return;
+
+      closeAutocompleteDropdown();
+      btnSearchArtist.disabled = true;
+      setMessage(`Procurando "${cleanedArtist}"...`);
+
+      try {
+        const variants = buildFuzzySearchVariants(cleanedArtist).slice(0, 2);
+        const [songResponses, albumResponses] = await Promise.all([
+          Promise.all(
+            variants.map(async (term) => {
+              const itunesUrl = new URL("https://itunes.apple.com/search");
+              itunesUrl.searchParams.set("term", term);
+              itunesUrl.searchParams.set("entity", "song");
+              itunesUrl.searchParams.set("attribute", "artistTerm");
+              itunesUrl.searchParams.set("limit", "150");
+              const res = await fetchWithTimeout(itunesUrl.toString(), {}, 5500);
+              if (!res.ok) return [];
+              const data = await res.json();
+              return data.results || [];
+            })
+          ),
+          Promise.all(
+            variants.map(async (term) => {
+              const itunesUrl = new URL("https://itunes.apple.com/search");
+              itunesUrl.searchParams.set("term", term);
+              itunesUrl.searchParams.set("entity", "album");
+              itunesUrl.searchParams.set("attribute", "artistTerm");
+              itunesUrl.searchParams.set("limit", "80");
+              const res = await fetchWithTimeout(itunesUrl.toString(), {}, 5500);
+              if (!res.ok) return [];
+              const data = await res.json();
+              return data.results || [];
+            })
+          )
+        ]);
+
+        const songResults = songResponses.flat();
+        const albumResults = albumResponses.flat();
+
+        const rawTracks = [];
+        songResults.forEach((item) => {
+          if (!item.trackName || !item.artistName) return;
+          if (!isArtistFuzzyMatch(cleanedArtist, item.artistName)) return;
+          if (isDisallowedAlternativeVersionTitle(item.trackName)) return;
+
+          const cleanTitle = stripTrackVersionTags(item.trackName);
+          if (isDisallowedAlternativeVersionTitle(cleanTitle)) return;
+
+          const rawAlbumName = item.collectionName ? item.collectionName.trim() : "";
+          const artwork = item.artworkUrl600 || item.artworkUrl100 || "";
+          rawTracks.push({
+            artist: item.artistName.trim(),
+            title: cleanTitle,
+            rawAlbum: rawAlbumName,
+            artworkUrl: artwork
+          });
+        });
+
+        if (rawTracks.length === 0) {
+          throw new Error("Nenhuma música encontrada para esse nome de artista.");
+        }
+
+        const resolvedArtist = rawTracks[0].artist;
+        const { canonicalGroups, lookupByAnyKey } = resolveOfficialAlbumLookup(
+          albumResults,
+          songResults,
+          cleanedArtist,
+          resolvedArtist
+        );
+
+        const mappedCandidates = [];
+        rawTracks.forEach((tr) => {
+          let finalAlbumName = LOOSE_TRACKS_ALBUM;
+          let fallbackArtwork = tr.artworkUrl || "";
+
+          if (tr.rawAlbum && !isNonStudioCompilationName(tr.rawAlbum)) {
+            if (isDeluxeAlbumName(tr.rawAlbum)) {
+              finalAlbumName = tr.rawAlbum;
+            } else {
+              const stripped = stripEditionSuffix(tr.rawAlbum) || tr.rawAlbum;
+              const albKey = normalizeWordKey(stripped);
+              const rawAlbKey = normalizeWordKey(tr.rawAlbum);
+              const officialEntry = lookupByAnyKey.get(albKey) || lookupByAnyKey.get(rawAlbKey);
+              if (officialEntry) {
+                finalAlbumName = officialEntry.name;
+                fallbackArtwork = fallbackArtwork || officialEntry.artwork || "";
+              }
+            }
+          }
+
+          mappedCandidates.push({
+            artist: resolvedArtist,
+            title: tr.title,
+            album: finalAlbumName,
+            artworkUrl: fallbackArtwork
+          });
+        });
+
+        const deluxeFiltered = isolateDeluxeBonusTracks(mappedCandidates);
+
+        const seen = new Set();
+        const finalTracks = [];
+        deluxeFiltered.forEach((tr) => {
+          const key = `${normalizeWordKey(tr.title)}::${normalizeWordKey(tr.album)}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            finalTracks.push(tr);
+          }
+        });
+
+        const normQuery = normalizeText(cleanedArtist);
+        const isCorrected = normalizeText(resolvedArtist) !== normQuery && !normalizeText(resolvedArtist).includes(normQuery);
+        const resolvedKey = registerKnownArtist(resolvedArtist);
+
+        artistCatalogCache.set(normQuery, finalTracks);
+        artistCatalogCache.set(resolvedKey, finalTracks);
+        artistOfficialAlbumsCache.set(resolvedKey, canonicalGroups);
+
+        activeCatalog = finalTracks;
+        selectedStatsArtistKey = resolvedKey;
+
+        clearCurrentTrackSelection();
+        populateAlbumAndTrackSelectors("__ALL__");
+        updatePersonalStatsUI();
+
+        if (isCorrected) {
+          setMessage(`${resolvedArtist} (corrigido de "${cleanedArtist}") — escolha um álbum, música ou clique em Aleatório.`, "success");
+        } else {
+          setMessage(`${resolvedArtist} carregado — escolha um álbum, música ou clique em Aleatório.`);
+        }
+      } catch (err) {
+        const fallbackTracks = buildStarterFallbackCatalog(cleanedArtist);
+        const resolvedArtist = fallbackTracks[0].artist;
+        const resolvedKey = registerKnownArtist(resolvedArtist);
+        artistCatalogCache.set(resolvedKey, fallbackTracks);
+        activeCatalog = fallbackTracks;
+        selectedStatsArtistKey = resolvedKey;
+
+        clearCurrentTrackSelection();
+        populateAlbumAndTrackSelectors("__ALL__");
+        updatePersonalStatsUI();
+        setMessage(`Mostrando catálogo rápido para "${resolvedArtist}". Escolha uma música ou clique em Aleatório.`);
+      } finally {
+        btnSearchArtist.disabled = false;
+      }
+    }
+
+    async function fetchLyricsFromApi(track) {
+      const url = new URL("https://lrclib.net/api/get");
+      url.searchParams.set("artist_name", track.artist || artistInput.value.trim() || "");
+      url.searchParams.set("track_name", track.title);
+      if (track.album && track.album !== LOOSE_TRACKS_ALBUM && track.album !== "Álbum Principal") {
+        url.searchParams.set("album_name", track.album);
+      }
+
+      const response = await fetchWithTimeout(url.toString(), {}, 5500);
+      if (!response.ok) {
+        const searchUrl = new URL("https://lrclib.net/api/search");
+        searchUrl.searchParams.set("artist_name", track.artist || artistInput.value.trim() || "");
+        searchUrl.searchParams.set("track_name", track.title);
+        const searchRes = await fetchWithTimeout(searchUrl.toString(), {}, 5500);
+        if (!searchRes.ok) throw new Error("Falha na consulta externa.");
+        const results = await searchRes.json();
+        const valid = results.find((r) => r.plainLyrics && r.plainLyrics.trim().length > 0);
+        if (!valid) throw new Error("Letra não encontrada na base externa.");
+        return valid.plainLyrics;
+      }
+
+      const data = await response.json();
+      if (!data.plainLyrics) {
+        throw new Error("Letra simples indisponível para esta faixa.");
+      }
+      return data.plainLyrics;
+    }
+
+    function buildBoardModel(rawText) {
+      const rawLines = rawText
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+
+      linesModel = rawLines.map((lineText, lineIndex) => {
+        const rawWords = lineText.split(/\s+/);
+        const words = rawWords.map((wordStr, wordIndex) => {
+          const chars = Array.from(wordStr).map((ch) => ({
+            original: ch,
+            normalized: normalizeText(ch),
+            guessable: isGuessableChar(ch),
+            revealed: !isGuessableChar(ch)
+          }));
+          const letterCount = chars.filter((c) => c.guessable).length;
+          const wordKey = chars
+            .filter((c) => c.guessable)
+            .map((c) => normalizeText(c.original))
+            .join("");
+
+          if (letterCount > 0 && shouldAutoRevealWord(letterCount, wordKey)) {
+            chars.forEach((c) => {
+              if (c.guessable) c.revealed = true;
+            });
+          }
+
+          return {
+            id: `w-${lineIndex}-${wordIndex}`,
+            chars,
+            letterCount,
+            wordKey
+          };
+        });
+
+        const totalLetters = words.reduce((acc, w) => acc + w.letterCount, 0);
+        return {
+          words,
+          wordCount: words.length,
+          totalLetters
+        };
+      });
+    }
+
+    function isWordFullyRevealed(word) {
+      if (word.letterCount === 0) return true;
+      return word.chars.every((c) => !c.guessable || c.revealed);
+    }
+
+    function revealWholeWord(word) {
+      let changed = false;
+      word.chars.forEach((c) => {
+        if (c.guessable && !c.revealed) {
+          c.revealed = true;
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
+    function jumpToMatchTarget(index) {
+      if (lastMatchedTargets.length === 0) {
+        updateNextOccurrenceButtonState();
+        return;
+      }
+      matchJumpIndex = ((index % lastMatchedTargets.length) + lastMatchedTargets.length) % lastMatchedTargets.length;
+      const targetId = lastMatchedTargets[matchJumpIndex];
+
+      elBoard.querySelectorAll(".word-group.active-jump-target").forEach((el) => {
+        el.classList.remove("active-jump-target");
+      });
+
+      const targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        targetEl.classList.add("active-jump-target");
+        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+
+      if (lastMatchedTargets.length > 1) {
+        elJumpCycleHint.textContent = `Ocorrência ${matchJumpIndex + 1}/${lastMatchedTargets.length}`;
+      } else {
+        elJumpCycleHint.textContent = "1 ocorrência";
+      }
+      btnNextOccurrence.disabled = false;
+    }
+
+    function renderBoard() {
+      elBoard.innerHTML = "";
+      let totalGuessable = 0;
+      let totalRevealed = 0;
+      let totalGuessableWords = 0;
+      let totalRevealedWords = 0;
+
+      const justMatchedSet = new Set(lastMatchedTargets);
+      const activeJumpId = (matchJumpIndex >= 0 && matchJumpIndex < lastMatchedTargets.length)
+        ? lastMatchedTargets[matchJumpIndex]
+        : null;
+
+      linesModel.forEach((line) => {
+        const lineEl = document.createElement("div");
+        lineEl.className = "lyric-line";
+
+        line.words.forEach((word) => {
+          if (word.letterCount > 0) {
+            totalGuessableWords++;
+            if (isWordFullyRevealed(word)) totalRevealedWords++;
+          }
+
+          const wordEl = document.createElement("div");
+          wordEl.className = "word-group";
+          wordEl.id = word.id;
+
+          if (justMatchedSet.has(word.id)) {
+            wordEl.classList.add("just-matched");
+          }
+          if (activeJumpId === word.id) {
+            wordEl.classList.add("active-jump-target");
+          }
+
+          word.chars.forEach((chObj) => {
+            if (chObj.guessable) {
+              totalGuessable++;
+              if (chObj.revealed) totalRevealed++;
+            }
+
+            const box = document.createElement("span");
+            box.className = "char-box";
+            if (!chObj.guessable) {
+              box.classList.add("punct");
+              box.textContent = chObj.original;
+            } else if (chObj.revealed) {
+              box.classList.add("revealed");
+              box.textContent = chObj.original;
+            } else {
+              box.textContent = "";
+            }
+            wordEl.appendChild(box);
+          });
+
+          if (word.letterCount > 0) {
+            const badge = document.createElement("span");
+            badge.className = "word-len-badge";
+            badge.textContent = `(${word.letterCount})`;
+            wordEl.appendChild(badge);
+          }
+
+          lineEl.appendChild(wordEl);
+        });
+
+        elBoard.appendChild(lineEl);
+      });
+
+      elWordsStat.textContent = `${totalRevealedWords}/${totalGuessableWords}`;
+      const pct = totalGuessable === 0 ? 0 : Math.floor((totalRevealed / totalGuessable) * 100);
+      elProgress.textContent = `${pct}%`;
+      elArtistCompleted.textContent = getCompletedCountForCurrentArtist();
+      updateTrackAttemptHintDisplay();
+      updateQueueStats();
+      renderAttemptsLedger();
+
+      if (totalGuessable > 0 && totalRevealed === totalGuessable) {
+        markCurrentTrackCompletedIfNeeded();
+        setMessage(`Parabéns! Você completou "${currentTrack.title}".`, "success");
+      }
+    }
+
+    async function loadTrack(track) {
+      if (!track) return;
+      btnRandomArtist.disabled = true;
+      btnRandomAlbum.disabled = true;
+      btnRevealWord.disabled = true;
+      btnRevealAll.disabled = true;
+      btnLoadSelected.disabled = true;
+      btnResetCurrentTrack.disabled = true;
+      hintsUsed = 0;
+      attemptsUsed = 0;
+      triedWordsMap.clear();
+      hideTrackSummaryTab();
+
+      const existingRecord = getCompletedTrackRecord(track);
+      currentTrackCompletedFlag = Boolean(existingRecord);
+      currentTrackNoHintCompleted = existingRecord ? Boolean(existingRecord.noHints) : false;
+
+      lastMatchedTargets = [];
+      lastMatchedQuery = "";
+      matchJumpIndex = -1;
+      elBoard.innerHTML = "";
+
+      currentTrack = track;
+      registerKnownArtist(track.artist);
+      selectedStatsArtistKey = normalizeText(track.artist);
+
+      setTrackActiveUI(true);
+      elTitle.textContent = track.title;
+      elAlbum.textContent = `${track.artist} • ${track.album}`;
+      updateTrackAttemptHintDisplay();
+      updateCompletionStarUI(track);
+      renderAlbumCover(track.artworkUrl || "");
+      ensureTrackArtwork(track);
+      updateRandomButtonsLabels();
+      updatePersonalStatsUI();
+      setMessage(`Carregando "${track.title}"...`);
+
+      try {
+        const lyrics = await fetchLyricsFromApi(track);
+        buildBoardModel(lyrics);
+        const restored = applySavedTrackProgress(track);
+        updateTrackAttemptHintDisplay();
+        renderBoard();
+        if (restored) {
+          setMessage("Progresso salvo restaurado para esta música.");
+        } else {
+          setMessage("Digite uma palavra ou frase para descobrir na letra.");
+        }
+      } catch (err) {
+        setMessage(
+          `Letra de "${track.title}" indisponível no momento. Tente outra faixa.`,
+          "error"
+        );
+      } finally {
+        btnRandomArtist.disabled = false;
+        btnRandomAlbum.disabled = false;
+        btnRevealWord.disabled = false;
+        btnRevealAll.disabled = false;
+        btnLoadSelected.disabled = false;
+        btnResetCurrentTrack.disabled = false;
+      }
+    }
+
+    function evaluateSingleWordGuess(rawToken, wordKey, options = {}) {
+      const { advanceOnAlreadyTried = false } = options;
+      const { ids, canonicalLabel } = findWordOccurrenceIdsByKey(wordKey);
+      const labelToUse = canonicalLabel || rawToken;
+      const occurrencesCount = ids.length;
+      const found = occurrencesCount > 0;
+
+      const existingEntry = triedWordsMap.get(wordKey);
+
+      if (existingEntry) {
+        existingEntry.occurrences = occurrencesCount;
+        existingEntry.found = found;
+        if (found) {
+          focusWordInTrackByKey(wordKey, labelToUse, { advanceIfSame: advanceOnAlreadyTried });
+          return {
+            status: "already_tried_found",
+            label: labelToUse,
+            occurrences: occurrencesCount
+          };
+        }
+        return {
+          status: "already_tried_not_found",
+          label: labelToUse,
+          occurrences: occurrencesCount
+        };
+      }
+
+      attemptsUsed += 1;
+      let newlyRevealedCount = 0;
+
+      if (found) {
+        linesModel.forEach((line) => {
+          line.words.forEach((word) => {
+            if (word.letterCount > 0 && word.wordKey === wordKey) {
+              if (!isWordFullyRevealed(word) && revealWholeWord(word)) {
+                newlyRevealedCount++;
+              }
+            }
+          });
+        });
+      }
+
+      triedWordsMap.set(wordKey, {
+        label: labelToUse,
+        occurrences: occurrencesCount,
+        found
+      });
+
+      if (newlyRevealedCount > 0) {
+        sessionStats.wordsGuessed += newlyRevealedCount;
+        recordArtistHit(currentTrack && currentTrack.artist);
+      }
+
+      if (found) {
+        lastMatchedTargets = ids;
+        lastMatchedQuery = wordKey;
+        matchJumpIndex = 0;
+      }
+
+      return {
+        status: found ? "new_found" : "new_not_found",
+        label: labelToUse,
+        occurrences: occurrencesCount,
+        newlyRevealedCount
+      };
+    }
+
+    function handleGuessInput(rawInput) {
+      const cleaned = rawInput.trim();
+      if (!cleaned || linesModel.length === 0) return;
+
+      const rawTokens = cleaned.split(/\s+/).filter((t) => normalizeWordKey(t).length > 0);
+      if (rawTokens.length === 0) {
+        setMessage("Digite pelo menos uma letra ou número válido.", "error");
+        return;
+      }
+
+      if (rawTokens.length === 1) {
+        const singleToken = rawTokens[0];
+        const singleKey = normalizeWordKey(singleToken);
+
+        const isRepeatingCurrentMatch =
+          lastMatchedTargets.length > 0 &&
+          lastMatchedQuery === singleKey &&
+          triedWordsMap.has(singleKey);
+
+        const res = evaluateSingleWordGuess(singleToken, singleKey, {
+          advanceOnAlreadyTried: isRepeatingCurrentMatch
+        });
+
+        updateTrackAttemptHintDisplay();
+        savePersistedStats();
+        saveCurrentTrackProgress();
+        updatePersonalStatsUI();
+
+        if (res.status === "already_tried_found") {
+          setMessage(
+            `Você já tentou "${res.label}" (${res.occurrences}x na música). Indo para a ocorrência ${matchJumpIndex + 1}/${res.occurrences}.`,
+            "info"
+          );
+          return;
+        }
+
+        if (res.status === "already_tried_not_found") {
+          renderBoard();
+          setMessage(
+            `Você já tentou "${res.label}" (0x na música). Nenhuma ocorrência encontrada.`,
+            "error"
+          );
+          return;
+        }
+
+        renderBoard();
+        if (res.status === "new_found") {
+          jumpToMatchTarget(0);
+          setMessage(
+            `Acertou "${res.label}" (${res.occurrences}x na música). Clique em "Próxima ocorrência" para avançar.`,
+            "success"
+          );
+        } else {
+          lastMatchedTargets = [];
+          lastMatchedQuery = "";
+          matchJumpIndex = -1;
+          updateNextOccurrenceButtonState();
+          setMessage(`A palavra "${res.label}" não aparece na música (0x).`, "error");
+        }
+        return;
+      }
+
+      const results = [];
+      let totalFoundWords = 0;
+      let firstFoundWord = null;
+
+      rawTokens.forEach((tok) => {
+        const wKey = normalizeWordKey(tok);
+        const r = evaluateSingleWordGuess(tok, wKey, { advanceOnAlreadyTried: false });
+        results.push(r);
+        if (r.found) {
+          totalFoundWords += 1;
+          if (!firstFoundWord) {
+            firstFoundWord = { wKey, label: r.label };
+          }
+        }
+      });
+
+      updateTrackAttemptHintDisplay();
+      savePersistedStats();
+      saveCurrentTrackProgress();
+      updatePersonalStatsUI();
+      renderBoard();
+
+      if (firstFoundWord) {
+        focusWordInTrackByKey(firstFoundWord.wKey, firstFoundWord.label, { resetToFirst: true });
+        setMessage(
+          `Frase avaliada (${rawTokens.length} palavras): ${totalFoundWords} encontrada(s). Focado na 1ª ocorrência de "${firstFoundWord.label}".`,
+          "success"
+        );
+      } else {
+        setMessage(
+          `Nenhuma das ${rawTokens.length} palavras da frase apareceu na música.`,
+          "error"
+        );
+      }
+    }
+
+    function revealRandomWord() {
+      const hiddenWords = [];
+      linesModel.forEach((line) => {
+        line.words.forEach((word) => {
+          if (word.letterCount > 0 && !isWordFullyRevealed(word)) {
+            hiddenWords.push(word);
+          }
+        });
+      });
+
+      if (hiddenWords.length === 0) {
+        setMessage("Todas as palavras já foram reveladas!");
+        return;
+      }
+
+      const chosenWord = hiddenWords[Math.floor(Math.random() * hiddenWords.length)];
+      const targetKey = chosenWord.wordKey;
+      const revealedIds = [];
+
+      linesModel.forEach((line) => {
+        line.words.forEach((word) => {
+          if (word.letterCount > 0 && word.wordKey === targetKey) {
