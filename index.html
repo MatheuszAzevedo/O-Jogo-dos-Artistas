@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forca de Letras — Modo Palavras</title>
+  <style>
+    :root {
+      --bg: #121216;
+      --surface: #1e1e26;
+      --surface-alt: #282834;
+      --text: #f3f3f7;
+      --muted: #9a9ab0;
+      --accent: #c792ea;
+      --accent-hover: #b275db;
+      --success: #7fdbca;
+      --danger: #ff6b8b;
+      --border: #343446;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+
+    header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .top-bar {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .song-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 220px;
+    }
+
+    .song-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .song-album {
+      font-size: 0.85rem;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .song-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--success);
+      text-decoration: none;
+      margin-top: 2px;
+      width: fit-content;
+    }
+
+    .song-link:hover {
+      text-decoration: underline;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, select, input {
+      font-family: inherit;
+    }
+
+    button {
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #323242;
+      border-color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background-color: var(--accent);
+      color: #121216;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    main {
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      flex: 1;
+    }
+
+    .picker-panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field select {
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .status-panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.88rem;
+    }
+
+    .stats span strong {
+      color: var(--accent);
+    }
+
+    .fixed-guess-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      background-color: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .guess-form {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .guess-form input {
+      flex: 1;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    .guess-form input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .message-box {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      background-color: var(--surface-alt);
+      border-left: 4px solid var(--accent);
+    }
+
+    .message-box.error {
+      border-left-color: var(--danger);
+    }
+
+    .message-box.success {
+      border-left-color: var(--success);
+    }
+
+    .lyrics-board {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lyric-line {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    .line-info {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .words-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      align-items: center;
+    }
+
+    .word-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      align-items: center;
+    }
+
+    .word-len-badge {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-left: 4px;
+      user-select: none;
+    }
+
+    .char-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 28px;
+      border-bottom: 2px solid var(--muted);
+      font-family: "Courier New", monospace;
+      font-weight: 700;
+      font-size: 1rem;
+      text-transform: uppercase;
+    }
+
+    .char-box.revealed {
+      border-bottom-color: var(--success);
+      color: var(--text);
+    }
+
+    .char-box.punct {
+      border-bottom: none;
+      width: auto;
+      padding: 0 1px;
+      color: var(--muted);
+    }
+
+    .manual-modal {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .manual-modal.open {
+      display: block;
+    }
+
+    .manual-modal textarea {
+      width: 100%;
+      height: 140px;
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px 0;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    .manual-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-bar">
+      <div class="song-meta">
+        <h1 class="song-title" id="songTitle">Carregando faixa...</h1>
+        <p class="song-album" id="songAlbum">Artista / Álbum: —</p>
+        <a class="song-link" id="songExternalLink" href="#" target="_blank" rel="noopener noreferrer">
+          Abrir música no YouTube
+        </a>
+      </div>
+      <div class="controls">
+        <button id="btnSkip" class="primary">Aleatória (Álbum / Artista)</button>
+        <button id="btnRevealWord">Revelar Palavra Aleatória</button>
+        <button id="btnToggleManual">Colar / Arquivo Local</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="picker-panel" aria-label="Seleção de artista, álbum e faixa">
+      <div class="field">
+        <label for="artistInput">Artista (qualquer nome)</label>
+        <div style="display: flex; gap: 6px;">
+          <input type="text" id="artistInput" value="Ariana Grande" placeholder="Ex.: Sabrina Carpenter, Taylor Swift..." />
+          <button type="button" id="btnSearchArtist">Buscar</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="albumSelect">Álbum</label>
+        <select id="albumSelect"></select>
+      </div>
+
+      <div class="field">
+        <label for="trackSelect">Música</label>
+        <select id="trackSelect"></select>
+      </div>
+
+      <div class="field">
+        <label>&nbsp;</label>
+        <button type="button" id="btnLoadSelected">Carregar Escolhida</button>
+      </div>
+    </section>
+
+    <div class="manual-modal" id="manualPanel">
+      <strong>Carregar texto manualmente ou via arquivo (.txt)</strong>
+      <p style="font-size: 0.85rem; color: var(--muted); margin: 4px 0 8px;">
+        Caso a busca automática falhe ou você queira jogar offline, cole o texto abaixo ou selecione um arquivo.
+      </p>
+      <input type="text" id="manualTitleInput" placeholder="Título da música (opcional)" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
+      <textarea id="manualLyricsInput" placeholder="Cole o texto linha por linha aqui..."></textarea>
+      <div class="manual-actions">
+        <input type="file" id="fileInput" accept=".txt,.lrc" />
+        <div style="display: flex; gap: 8px;">
+          <button id="btnCloseManual">Fechar</button>
+          <button id="btnLoadManual" class="primary">Iniciar com este texto</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-panel">
+      <div class="stats">
+        <span>Palavras reveladas: <strong id="statWords">0/0</strong></span>
+        <span>Progresso: <strong id="statProgress">0%</strong></span>
+        <span>Fila restante: <strong id="statQueue">0</strong></span>
+        <span>Dicas (palavras): <strong id="statHints">0</strong></span>
+      </div>
+    </div>
+
+    <div class="message-box" id="messageBox">
+      Preparando catálogo...
+    </div>
+
+    <div class="lyrics-board" id="lyricsBoard"></div>
+  </main>
+
+  <div class="fixed-guess-bar">
+    <form class="guess-form" id="guessForm">
+      <input
+        type="text"
+        id="guessInput"
+        placeholder="Digite uma palavra para adivinhar..."
+        autocomplete="off"
+        required
+      />
+      <button type="submit" class="primary">Tentar Palavra</button>
+    </form>
+  </div>
+
+  <script>
+    const ARIANA_DEFAULT_TRACKS = [
+      { artist: "Ariana Grande", title: "Honeymoon Avenue", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "Baby I", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "Right There", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "Tattooed Heart", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "Lovin' It", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "Piano", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "Daydreamin'", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "The Way", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "You'll Never Know", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "Almost Is Never Enough", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "Popular Song", album: "Yours Truly" },
+      { artist: "Ariana Grande", title: "Better Left Unsaid", album: "Yours Truly" },
+
+      { artist: "Ariana Grande", title: "Intro", album: "My Everything" },
+      { artist: "Ariana Grande", title: "Problem", album: "My Everything" },
+      { artist: "Ariana Grande", title: "One Last Time", album: "My Everything" },
+      { artist: "Ariana Grande", title: "Why Try", album: "My Everything" },
+      { artist: "Ariana Grande", title: "Break Free", album: "My Everything" },
+      { artist: "Ariana Grande", title: "Best Mistake", album: "My Everything" },
+      { artist: "Ariana Grande", title: "Be My Baby", album: "My Everything" },
+      { artist: "Ariana Grande", title: "Break Your Heart Right Back", album: "My Everything" },
+      { artist: "Ariana Grande", title: "Love Me Harder", album: "My Everything" },
+      { artist: "Ariana Grande", title: "Just a Little Bit of Your Heart", album: "My Everything" },
+      { artist: "Ariana Grande", title: "Hands on Me", album: "My Everything" },
+      { artist: "Ariana Grande", title: "My Everything", album: "My Everything" },
+
+      { artist: "Ariana Grande", title: "Moonlight", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Dangerous Woman", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Be Alright", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Into You", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Side to Side", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Let Me Love You", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Greedy", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Leave Me Lonely", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Everyday", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Sometimes", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "I Don't Care", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Bad Decisions", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Touch It", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Knew Better / Forever Boy", album: "Dangerous Woman" },
+      { artist: "Ariana Grande", title: "Thinking Bout You", album: "Dangerous Woman" },
+
+      { artist: "Ariana Grande", title: "raindrops (an angel cried)", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "blazed", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "the light is coming", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "R.E.M", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "God is a woman", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "sweetener", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "successful", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "everytime", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "breathin", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "no tears left to cry", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "borderline", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "better off", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "goodnight n go", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "pete davidson", album: "Sweetener" },
+      { artist: "Ariana Grande", title: "get well soon", album: "Sweetener" },
+
+      { artist: "Ariana Grande", title: "imagine", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "needy", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "NASA", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "bloodline", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "fake smile", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "bad idea", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "make up", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "ghostin", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "in my head", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "7 rings", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "thank u, next", album: "thank u, next" },
+      { artist: "Ariana Grande", title: "break up with your girlfriend, i'm bored", album: "thank u, next" },
+
+      { artist: "Ariana Grande", title: "shut up", album: "Positions" },
+      { artist: "Ariana Grande", title: "34+35", album: "Positions" },
+      { artist: "Ariana Grande", title: "motive", album: "Positions" },
+      { artist: "Ariana Grande", title: "just like magic", album: "Positions" },
+      { artist: "Ariana Grande", title: "off the table", album: "Positions" },
+      { artist: "Ariana Grande", title: "six thirty", album: "Positions" },
+      { artist: "Ariana Grande", title: "safety net", album: "Positions" },
+      { artist: "Ariana Grande", title: "my hair", album: "Positions" },
+      { artist: "Ariana Grande", title: "nasty", album: "Positions" },
+      { artist: "Ariana Grande", title: "west side", album: "Positions" },
+      { artist: "Ariana Grande", title: "love language", album: "Positions" },
+      { artist: "Ariana Grande", title: "positions", album: "Positions" },
+      { artist: "Ariana Grande", title: "obvious", album: "Positions" },
+      { artist: "Ariana Grande", title: "pov", album: "Positions" },
+
+      { artist: "Ariana Grande", title: "intro (end of the world)", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "bye", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "don't wanna break up again", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "Saturn Returns Interlude", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "eternal sunshine", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "supernatural", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "true story", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "the boy is mine", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "yes, and?", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "we can't be friends (wait for your love)", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "i wish i hated you", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "imperfect for you", album: "eternal sunshine" },
+      { artist: "Ariana Grande", title: "ordinary things", album: "eternal sunshine" }
+    ];
+
+    const AUTO_REVEAL_EXPRESSIONS = new Set([
+      "ah", "uh", "oh", "eh", "ih", "ooh", "aah", "uuh", "eeh",
+      "aham", "uhum", "mm", "mmm", "hm", "hmm", "ha", "haha", "hehe",
+      "la", "lala", "na", "nanana", "hey", "yo", "um", "uhm", "yeah", "yea"
+    ]);
+
+    let activeCatalog = [...ARIANA_DEFAULT_TRACKS];
+    let shuffleQueue = [];
+    let currentTrack = null;
+    let linesModel = [];
+    let hintsUsed = 0;
+
+    const elTitle = document.getElementById("songTitle");
+    const elAlbum = document.getElementById("songAlbum");
+    const elExternalLink = document.getElementById("songExternalLink");
+    const elBoard = document.getElementById("lyricsBoard");
+    const elMessage = document.getElementById("messageBox");
+    const elWordsStat = document.getElementById("statWords");
+    const elProgress = document.getElementById("statProgress");
+    const elQueueStat = document.getElementById("statQueue");
+    const elHintsCount = document.getElementById("statHints");
+    const elGuessForm = document.getElementById("guessForm");
+    const elGuessInput = document.getElementById("guessInput");
+    const btnSkip = document.getElementById("btnSkip");
+    const btnRevealWord = document.getElementById("btnRevealWord");
+    const btnToggleManual = document.getElementById("btnToggleManual");
+    const manualPanel = document.getElementById("manualPanel");
+    const btnCloseManual = document.getElementById("btnCloseManual");
+    const btnLoadManual = document.getElementById("btnLoadManual");
+    const fileInput = document.getElementById("fileInput");
+
+    const artistInput = document.getElementById("artistInput");
+    const btnSearchArtist = document.getElementById("btnSearchArtist");
+    const albumSelect = document.getElementById("albumSelect");
+    const trackSelect = document.getElementById("trackSelect");
+    const btnLoadSelected = document.getElementById("btnLoadSelected");
+
+    function updateExternalSongLink(track) {
+      if (!track || !track.title) {
+        elExternalLink.href = "#";
+        return;
+      }
+      const query = `${track.artist || ""} ${track.title}`.trim();
+      elExternalLink.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+      elExternalLink.textContent = `Buscar "${track.title}" no YouTube`;
+    }
+
+    function normalizeText(str) {
+      return str
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    }
+
+    function normalizeWordKey(str) {
+      return normalizeText(str).replace(/[^a-z0-9]/g, "");
+    }
+
+    function isGuessableChar(ch) {
+      return /[a-zA-Z0-9À-ÿ]/.test(ch);
+    }
+
+    function shouldAutoRevealWord(letterCount, wordKey) {
+      if (letterCount <= 1) return true;
+      if (AUTO_REVEAL_EXPRESSIONS.has(wordKey)) return true;
+      if (/^(ah+|uh+|oh+|eh+|mm+|hm+|ha+|la+|na+)$/.test(wordKey)) return true;
+      return false;
+    }
+
+    function setMessage(text, type = "info") {
+      elMessage.textContent = text;
+      elMessage.className = "message-box";
+      if (type === "error") elMessage.classList.add("error");
+      if (type === "success") elMessage.classList.add("success");
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[m][n];
+    }
+
+    function maxAllowedTypos(wordLen) {
+      if (wordLen <= 3) return 0;
+      if (wordLen <= 6) return 1;
+      return 2;
+    }
+
+    function isWordMatch(guessKey, targetKey) {
+      if (!guessKey || !targetKey) return false;
+      if (guessKey === targetKey) return true;
+      const maxErr = maxAllowedTypos(targetKey.length);
+      if (maxErr === 0) return false;
+      if (Math.abs(guessKey.length - targetKey.length) > maxErr) return false;
+      return levenshtein(guessKey, targetKey) <= maxErr;
+    }
+
+    function shuffleArray(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getFilteredPool() {
+      const selectedAlbum = albumSelect.value;
+      if (!selectedAlbum || selectedAlbum === "__ALL__") {
+        return activeCatalog;
+      }
+      return activeCatalog.filter((t) => t.album === selectedAlbum);
+    }
+
+    function refillShuffleQueue(excludeTrack = null) {
+      const pool = getFilteredPool();
+      let nextQueue = shuffleArray(pool);
+      if (excludeTrack && nextQueue.length > 1 && nextQueue[nextQueue.length - 1].title === excludeTrack.title) {
+        const swapIdx = nextQueue.findIndex((t) => t.title !== excludeTrack.title);
+        if (swapIdx >= 0) {
+          [nextQueue[nextQueue.length - 1], nextQueue[swapIdx]] = [nextQueue[swapIdx], nextQueue[nextQueue.length - 1]];
+        }
+      }
+      shuffleQueue = nextQueue;
+      updateQueueStat();
+    }
+
+    function pickNextNonRepeatingTrack() {
+      const pool = getFilteredPool();
+      if (pool.length === 0) return null;
+      if (shuffleQueue.length === 0) {
+        refillShuffleQueue(currentTrack);
+      }
+      const next = shuffleQueue.pop();
+      updateQueueStat();
+      return next;
+    }
+
+    function updateQueueStat() {
+      elQueueStat.textContent = shuffleQueue.length;
+    }
+
+    function populateAlbumAndTrackSelectors(preferredAlbum = "__ALL__") {
+      const albums = Array.from(new Set(activeCatalog.map((t) => t.album)));
+      albumSelect.innerHTML = "";
+
+      const allOpt = document.createElement("option");
+      allOpt.value = "__ALL__";
+      allOpt.textContent = `Todos os álbuns (${activeCatalog.length} faixas)`;
+      albumSelect.appendChild(allOpt);
+
+      albums.forEach((alb) => {
+        const opt = document.createElement("option");
+        opt.value = alb;
+        opt.textContent = alb;
+        albumSelect.appendChild(opt);
+      });
+
+      if (preferredAlbum && (preferredAlbum === "__ALL__" || albums.includes(preferredAlbum))) {
+        albumSelect.value = preferredAlbum;
+      } else {
+        albumSelect.value = "__ALL__";
+      }
+
+      populateTrackSelector();
+      refillShuffleQueue(currentTrack);
+    }
+
+    function populateTrackSelector() {
+      const pool = getFilteredPool();
+      trackSelect.innerHTML = "";
+      pool.forEach((track, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = albumSelect.value === "__ALL__"
+          ? `${track.title} (${track.album})`
+          : track.title;
+        trackSelect.appendChild(opt);
+      });
+    }
+
+    async function searchArtistCatalog(artistName) {
+      const cleanedArtist = artistName.trim();
+      if (!cleanedArtist) return;
+
+      btnSearchArtist.disabled = true;
+      setMessage(`Procurando álbuns e músicas de "${cleanedArtist}"...`);
+
+      try {
+        if (normalizeText(cleanedArtist) === "ariana grande") {
+          activeCatalog = [...ARIANA_DEFAULT_TRACKS];
+          populateAlbumAndTrackSelectors("__ALL__");
+          setMessage("Catálogo de álbuns da Ariana Grande carregado.");
+          return;
+        }
+
+        const itunesUrl = new URL("https://itunes.apple.com/search");
+        itunesUrl.searchParams.set("term", cleanedArtist);
+        itunesUrl.searchParams.set("entity", "song");
+        itunesUrl.searchParams.set("attribute", "artistTerm");
+        itunesUrl.searchParams.set("limit", "200");
+
+        const res = await fetch(itunesUrl.toString());
+        if (!res.ok) throw new Error("Falha ao consultar catálogo do artista.");
+        const data = await res.json();
+
+        const normQuery = normalizeText(cleanedArtist);
+        const seen = new Set();
+        const tracks = [];
+
+        (data.results || []).forEach((item) => {
+          if (!item.trackName || !item.artistName) return;
+          const itemArtistNorm = normalizeText(item.artistName);
+          if (!itemArtistNorm.includes(normQuery) && !normQuery.includes(itemArtistNorm)) {
+            return;
+          }
+          const cleanTitle = item.trackName.replace(/\s*\(.*?\)\s*$/, "").trim() || item.trackName.trim();
+          const albumName = item.collectionName ? item.collectionName.trim() : "Faixas avulsas";
+          const key = `${normalizeWordKey(cleanTitle)}::${normalizeWordKey(albumName)}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            tracks.push({
+              artist: item.artistName.trim(),
+              title: cleanTitle,
+              album: albumName
+            });
+          }
+        });
+
+        if (tracks.length === 0) {
+          throw new Error("Nenhuma música encontrada para esse nome de artista.");
+        }
+
+        activeCatalog = tracks;
+        populateAlbumAndTrackSelectors("__ALL__");
+        setMessage(`Encontradas ${tracks.length} faixas para "${cleanedArtist}". Escolha um álbum/música ou clique em Aleatória.`);
+      } catch (err) {
+        setMessage(
+          `Não foi possível montar lista automática para "${cleanedArtist}". Você ainda pode usar "Colar / Arquivo Local".`,
+          "error"
+        );
+      } finally {
+        btnSearchArtist.disabled = false;
+      }
+    }
+
+    async function fetchLyricsFromApi(track) {
+      const url = new URL("https://lrclib.net/api/get");
+      url.searchParams.set("artist_name", track.artist || artistInput.value.trim() || "Ariana Grande");
+      url.searchParams.set("track_name", track.title);
+      if (track.album && track.album !== "Faixas avulsas") {
+        url.searchParams.set("album_name", track.album);
+      }
+
+      const response = await fetch(url.toString());
+      if (!response.ok) {
+        const searchUrl = new URL("https://lrclib.net/api/search");
+        searchUrl.searchParams.set("artist_name", track.artist || artistInput.value.trim() || "Ariana Grande");
+        searchUrl.searchParams.set("track_name", track.title);
+        const searchRes = await fetch(searchUrl.toString());
+        if (!searchRes.ok) throw new Error("Falha na consulta externa.");
+        const results = await searchRes.json();
+        const valid = results.find((r) => r.plainLyrics && r.plainLyrics.trim().length > 0);
+        if (!valid) throw new Error("Letra não encontrada na base externa.");
+        return valid.plainLyrics;
+      }
+
+      const data = await response.json();
+      if (!data.plainLyrics) {
+        throw new Error("Letra simples indisponível para esta faixa.");
+      }
+      return data.plainLyrics;
+    }
+
+    function buildBoardModel(rawText) {
+      const rawLines = rawText
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+
+      linesModel = rawLines.map((lineText) => {
+        const rawWords = lineText.split(/\s+/);
+        const words = rawWords.map((wordStr) => {
+          const chars = Array.from(wordStr).map((ch) => ({
+            original: ch,
+            normalized: normalizeText(ch),
+            guessable: isGuessableChar(ch),
+            revealed: !isGuessableChar(ch)
+          }));
+          const letterCount = chars.filter((c) => c.guessable).length;
+          const wordKey = chars
+            .filter((c) => c.guessable)
+            .map((c) => normalizeText(c.original))
+            .join("");
+
+          if (letterCount > 0 && shouldAutoRevealWord(letterCount, wordKey)) {
+            chars.forEach((c) => {
+              if (c.guessable) c.revealed = true;
+            });
+          }
+
+          return { chars, letterCount, wordKey };
+        });
+
+        const totalLetters = words.reduce((acc, w) => acc + w.letterCount, 0);
+        return {
+          words,
+          wordCount: words.length,
+          totalLetters
+        };
+      });
+    }
+
+    function isWordFullyRevealed(word) {
+      if (word.letterCount === 0) return true;
+      return word.chars.every((c) => !c.guessable || c.revealed);
+    }
+
+    function revealWholeWord(word) {
+      let changed = false;
+      word.chars.forEach((c) => {
+        if (c.guessable && !c.revealed) {
+          c.revealed = true;
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
+    function renderBoard() {
+      elBoard.innerHTML = "";
+      let totalGuessable = 0;
+      let totalRevealed = 0;
+      let totalGuessableWords = 0;
+      let totalRevealedWords = 0;
+
+      linesModel.forEach((line, lineIdx) => {
+        const lineEl = document.createElement("div");
+        lineEl.className = "lyric-line";
+
+        const infoEl = document.createElement("div");
+        infoEl.className = "line-info";
+        infoEl.innerHTML = `
+          <span>Linha ${lineIdx + 1}</span>
+          <span>• ${line.wordCount} ${line.wordCount === 1 ? "palavra" : "palavras"}</span>
+          <span>• ${line.totalLetters} ${line.totalLetters === 1 ? "letra" : "letras"}</span>
+        `;
+        lineEl.appendChild(infoEl);
+
+        const wordsContainer = document.createElement("div");
+        wordsContainer.className = "words-container";
+
+        line.words.forEach((word) => {
+          if (word.letterCount > 0) {
+            totalGuessableWords++;
+            if (isWordFullyRevealed(word)) totalRevealedWords++;
+          }
+
+          const wordEl = document.createElement("div");
+          wordEl.className = "word-group";
+
+          word.chars.forEach((chObj) => {
+            if (chObj.guessable) {
+              totalGuessable++;
+              if (chObj.revealed) totalRevealed++;
+            }
+
+            const box = document.createElement("span");
+            box.className = "char-box";
+            if (!chObj.guessable) {
+              box.classList.add("punct");
+              box.textContent = chObj.original;
+            } else if (chObj.revealed) {
+              box.classList.add("revealed");
+              box.textContent = chObj.original;
+            } else {
+              box.textContent = "";
+            }
+            wordEl.appendChild(box);
+          });
+
+          if (word.letterCount > 0) {
+            const badge = document.createElement("span");
+            badge.className = "word-len-badge";
+            badge.textContent = `(${word.letterCount})`;
+            wordEl.appendChild(badge);
+          }
+
+          wordsContainer.appendChild(wordEl);
+        });
+
+        lineEl.appendChild(wordsContainer);
+        elBoard.appendChild(lineEl);
+      });
+
+      elWordsStat.textContent = `${totalRevealedWords}/${totalGuessableWords}`;
+      const pct = totalGuessable === 0 ? 0 : Math.floor((totalRevealed / totalGuessable) * 100);
+      elProgress.textContent = `${pct}%`;
+      elHintsCount.textContent = hintsUsed;
+      updateQueueStat();
+
+      if (totalGuessable > 0 && totalRevealed === totalGuessable) {
+        setMessage(`Parabéns! Você completou toda a letra de "${currentTrack.title}".`, "success");
+      }
+    }
+
+    async function loadTrack(track) {
+      if (!track) return;
+      btnSkip.disabled = true;
+      btnRevealWord.disabled = true;
+      btnLoadSelected.disabled = true;
+      hintsUsed = 0;
+      elBoard.innerHTML = "";
+
+      currentTrack = track;
+      elTitle.textContent = track.title;
+      elAlbum.textContent = `${track.artist} • Álbum: ${track.album}`;
+      updateExternalSongLink(track);
+      setMessage(`Carregando letra de "${track.title}"...`);
+
+      try {
+        const lyrics = await fetchLyricsFromApi(track);
+        buildBoardModel(lyrics);
+        renderBoard();
+        setMessage("Palavras de 1 letra e interjeições curtas já vêm preenchidas. Digite uma palavra para tentar.");
+      } catch (err) {
+        setMessage(
+          `Não foi possível carregar "${track.title}" automaticamente. Tente outra faixa, clique em Aleatória ou use Colar / Arquivo Local.`,
+          "error"
+        );
+      } finally {
+        btnSkip.disabled = false;
+        btnRevealWord.disabled = false;
+        btnLoadSelected.disabled = false;
+        elGuessInput.focus();
+      }
+    }
+
+    function handleWordGuess(rawInput) {
+      const cleaned = rawInput.trim();
+      if (!cleaned || linesModel.length === 0) return;
+
+      const guessKey = normalizeWordKey(cleaned);
+      if (guessKey.length < 1) {
+        setMessage("Digite pelo menos uma letra ou número válido.", "error");
+        return;
+      }
+
+      let matchedCount = 0;
+      let matchedOriginalSample = "";
+
+      linesModel.forEach((line) => {
+        line.words.forEach((word) => {
+          if (word.letterCount === 0 || isWordFullyRevealed(word)) return;
+          if (isWordMatch(guessKey, word.wordKey)) {
+            if (revealWholeWord(word)) {
+              matchedCount++;
+              if (!matchedOriginalSample) {
+                matchedOriginalSample = word.chars.filter((c) => c.guessable).map((c) => c.original).join("");
+              }
+            }
+          }
+        });
+      });
+
+      renderBoard();
+
+      if (matchedCount > 0) {
+        const approxNote = guessKey !== normalizeWordKey(matchedOriginalSample)
+          ? ` (aceito como "${matchedOriginalSample}")`
+          : "";
+        setMessage(`Palavra "${cleaned}"${approxNote} revelada em ${matchedCount} ocorrência(s)!`, "success");
+      } else {
+        setMessage(`Nenhuma palavra oculta corresponde a "${cleaned}".`, "error");
+      }
+    }
+
+    function revealRandomWord() {
+      const hiddenWords = [];
+      linesModel.forEach((line) => {
+        line.words.forEach((word) => {
+          if (word.letterCount > 0 && !isWordFullyRevealed(word)) {
+            hiddenWords.push(word);
+          }
+        });
+      });
+
+      if (hiddenWords.length === 0) {
+        setMessage("Todas as palavras já foram reveladas!");
+        return;
+      }
+
+      const chosenWord = hiddenWords[Math.floor(Math.random() * hiddenWords.length)];
+      const targetKey = chosenWord.wordKey;
+      let revealedInstances = 0;
+
+      linesModel.forEach((line) => {
+        line.words.forEach((word) => {
+          if (word.letterCount > 0 && !isWordFullyRevealed(word) && word.wordKey === targetKey) {
+            if (revealWholeWord(word)) revealedInstances++;
+          }
+        });
+      });
+
+      hintsUsed++;
+      renderBoard();
+      const displayWord = chosenWord.chars.filter((c) => c.guessable).map((c) => c.original).join("");
+      setMessage(`Dica: palavra "${displayWord}" revelada (${revealedInstances} ocorrência(s)).`);
+    }
+
+    elGuessForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleWordGuess(elGuessInput.value);
+      elGuessInput.value = "";
+      elGuessInput.focus();
+    });
+
+    btnSkip.addEventListener("click", () => {
+      const nextTrack = pickNextNonRepeatingTrack();
+      loadTrack(nextTrack);
+    });
+
+    btnRevealWord.addEventListener("click", () => {
+      revealRandomWord();
+    });
+
+    btnSearchArtist.addEventListener("click", () => {
+      searchArtistCatalog(artistInput.value);
+    });
+
+    artistInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        searchArtistCatalog(artistInput.value);
+      }
+    });
+
+    albumSelect.addEventListener("change", () => {
+      populateTrackSelector();
+      refillShuffleQueue(currentTrack);
+    });
+
+    btnLoadSelected.addEventListener("click", () => {
+      const pool = getFilteredPool();
+      const idx = Number(trackSelect.value);
+      if (pool[idx]) {
+        loadTrack(pool[idx]);
+      }
+    });
+
+    btnToggleManual.addEventListener("click", () => {
+      manualPanel.classList.toggle("open");
+    });
+
+    btnCloseManual.addEventListener("click", () => {
+      manualPanel.classList.remove("open");
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById("manualLyricsInput").value = ev.target.result;
+        if (!document.getElementById("manualTitleInput").value) {
+          document.getElementById("manualTitleInput").value = file.name.replace(/\.[^/.]+$/, "");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    btnLoadManual.addEventListener("click", () => {
+      const text = document.getElementById("manualLyricsInput").value.trim();
+      if (!text) return;
+      const customTitle = document.getElementById("manualTitleInput").value.trim() || "Faixa Personalizada";
+      currentTrack = { artist: artistInput.value.trim() || "Local", title: customTitle, album: "Arquivo / Entrada Local" };
+      elTitle.textContent = currentTrack.title;
+      elAlbum.textContent = `${currentTrack.artist} • ${currentTrack.album}`;
+      updateExternalSongLink(currentTrack);
+      hintsUsed = 0;
+      buildBoardModel(text);
+      renderBoard();
+      manualPanel.classList.remove("open");
+      setMessage("Texto local carregado. Digite uma palavra para começar.", "success");
+    });
+
+    populateAlbumAndTrackSelectors("__ALL__");
+    loadTrack(pickNextNonRepeatingTrack());
+  </script>
+</body>
+</html>
